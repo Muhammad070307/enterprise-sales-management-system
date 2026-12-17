@@ -1,0 +1,336 @@
+﻿<div class="sales-page">
+
+  <div class="page-header">
+    <div>
+      <h1>Sales & Orders</h1>
+      <p>Manage customer orders and track sales transactions.</p>
+    </div>
+    <button class="primary-button" (click)="openCreateModal()">
+      + Create Sales Order
+    </button>
+  </div>
+
+  <div class="alert success" *ngIf="successMessage">
+    {{ successMessage }}
+    <button (click)="successMessage = ''">×</button>
+  </div>
+
+  <div class="alert error" *ngIf="errorMessage">
+    {{ errorMessage }}
+    <button (click)="errorMessage = ''">×</button>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <span>Total Orders</span>
+      <strong>{{ totalSales }}</strong>
+    </div>
+    <div class="summary-card">
+      <span>Draft Orders</span>
+      <strong>{{ draftCount }}</strong>
+    </div>
+    <div class="summary-card">
+      <span>Confirmed Orders</span>
+      <strong>{{ confirmedCount }}</strong>
+    </div>
+    <div class="summary-card">
+      <span>Completed Orders</span>
+      <strong>{{ completedCount }}</strong>
+    </div>
+  </div>
+
+  <section class="content-card">
+    <div class="table-heading">
+      <div>
+        <h2>Sales Orders</h2>
+        <p>View and manage all sales orders.</p>
+      </div>
+      <button class="secondary-button" (click)="loadOrders()" [disabled]="loading">
+        ↻ Refresh
+      </button>
+    </div>
+
+    <div class="filters">
+      <input
+        type="text"
+        placeholder="Search order number or customer..."
+        [(ngModel)]="searchTerm"
+      />
+
+      <select [(ngModel)]="statusFilter">
+        <option value="ALL">All statuses</option>
+        <option value="DRAFT">Draft</option>
+        <option value="CONFIRMED">Confirmed</option>
+        <option value="COMPLETED">Completed</option>
+        <option value="CANCELLED">Cancelled</option>
+      </select>
+    </div>
+
+    <div class="loading" *ngIf="loading">Loading sales orders...</div>
+
+    <div class="empty-state" *ngIf="!loading && filteredOrders.length === 0">
+      <div class="empty-icon">▤</div>
+      <h3>No sales orders found</h3>
+      <p>There are no orders matching your search.</p>
+    </div>
+
+    <div class="table-wrapper" *ngIf="!loading && filteredOrders.length > 0">
+      <table>
+        <thead>
+          <tr>
+            <th>Order Number</th>
+            <th>Customer</th>
+            <th>Date</th>
+            <th>Items</th>
+            <th>Total Amount</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let order of filteredOrders">
+            <td class="order-number">{{ order.orderNumber }}</td>
+            <td>{{ order.customerName }}</td>
+            <td>{{ order.createdAt | date:'mediumDate' }}</td>
+            <td>{{ order.items?.length || 0 }}</td>
+            <td class="amount">{{ order.totalAmount | currency:'NGN':'symbol':'1.2-2' }}</td>
+            <td>
+              <span class="status" [ngClass]="statusClass(order.status)">
+                {{ order.status }}
+              </span>
+            </td>
+            <td>
+              <div class="action-buttons">
+                <button class="view-button" (click)="openDetails(order)">View</button>
+
+                <button
+                  class="confirm-button"
+                  *ngIf="order.status === 'DRAFT'"
+                  [disabled]="actionLoading"
+                  (click)="confirmOrder(order)">
+                  Confirm
+                </button>
+
+                <button
+                  class="complete-button"
+                  *ngIf="order.status === 'CONFIRMED'"
+                  [disabled]="actionLoading"
+                  (click)="completeOrder(order)">
+                  Complete
+                </button>
+
+                <button
+                  class="cancel-button"
+                  *ngIf="order.status === 'DRAFT' || order.status === 'CONFIRMED'"
+                  [disabled]="actionLoading"
+                  (click)="cancelOrder(order)">
+                  Cancel
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- CREATE ORDER MODAL -->
+  <div class="modal-backdrop" *ngIf="showCreateModal">
+    <div class="modal large-modal">
+      <div class="modal-header">
+        <div>
+          <h2>Create Sales Order</h2>
+          <p>Select a customer and add products to the order.</p>
+        </div>
+        <button class="close-button" (click)="closeCreateModal()">×</button>
+      </div>
+
+      <form (ngSubmit)="createOrder()">
+        <div class="form-group">
+          <label>Customer *</label>
+          <select name="customerId" [(ngModel)]="form.customerId" required>
+            <option [ngValue]="null">Select customer</option>
+            <option *ngFor="let customer of customers" [ngValue]="customer.id">
+              {{ customer.fullName }}
+              {{ customer.companyName ? ' - ' + customer.companyName : '' }}
+            </option>
+          </select>
+        </div>
+
+        <div class="items-heading">
+          <h3>Order Items</h3>
+          <button type="button" class="secondary-button" (click)="addItem()">
+            + Add Product
+          </button>
+        </div>
+
+        <div class="order-item" *ngFor="let item of form.items; let i = index">
+          <div class="form-group product-field">
+            <label>Product *</label>
+            <select
+              [name]="'product-' + i"
+              [(ngModel)]="item.productId"
+              required>
+              <option [ngValue]="null">Select product</option>
+              <option *ngFor="let product of products" [ngValue]="product.id">
+                {{ product.name }} ({{ product.sku }})
+              </option>
+            </select>
+          </div>
+
+          <div class="form-group quantity-field">
+            <label>Quantity *</label>
+            <input
+              type="number"
+              [name]="'quantity-' + i"
+              [(ngModel)]="item.quantity"
+              min="1"
+              required />
+          </div>
+
+          <div class="form-group price-field">
+            <label>Unit Price</label>
+            <div class="price-display">
+              {{ (getProduct(item.productId)?.sellingPrice || 0) | currency:'NGN':'symbol':'1.2-2' }}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="remove-button"
+            [disabled]="form.items.length === 1"
+            (click)="removeItem(i)">
+            ×
+          </button>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Discount Amount (₦)</label>
+            <input
+              type="number"
+              name="discountAmount"
+              [(ngModel)]="form.discountAmount"
+              min="0" />
+          </div>
+
+          <div class="form-group">
+            <label>Tax Rate (%)</label>
+            <input
+              type="number"
+              name="taxRate"
+              [(ngModel)]="form.taxRate"
+              min="0"
+              max="100"
+              step="0.01" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Notes</label>
+          <textarea
+            name="notes"
+            [(ngModel)]="form.notes"
+            rows="3"
+            maxlength="1000"
+            placeholder="Optional order notes"></textarea>
+        </div>
+
+        <div class="estimate">
+          <span>Estimated subtotal</span>
+          <strong>{{ getEstimatedSubtotal() | currency:'NGN':'symbol':'1.2-2' }}</strong>
+          <small>Final totals, discount and tax are calculated by the backend.</small>
+        </div>
+
+        <div class="modal-error" *ngIf="errorMessage">{{ errorMessage }}</div>
+
+        <div class="modal-footer">
+          <button type="button" class="secondary-button" (click)="closeCreateModal()">
+            Close
+          </button>
+          <button type="submit" class="primary-button" [disabled]="saving">
+            {{ saving ? 'Creating...' : 'Create Order' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ORDER DETAILS MODAL -->
+  <div class="modal-backdrop" *ngIf="showDetailsModal && selectedOrder">
+    <div class="modal large-modal">
+      <div class="modal-header">
+        <div>
+          <h2>Order Details</h2>
+          <p>{{ selectedOrder.orderNumber }}</p>
+        </div>
+        <button class="close-button" (click)="closeDetails()">×</button>
+      </div>
+
+      <div class="details-grid">
+        <div>
+          <span>Customer</span>
+          <strong>{{ selectedOrder.customerName }}</strong>
+        </div>
+        <div>
+          <span>Order Date</span>
+          <strong>{{ selectedOrder.createdAt | date:'medium' }}</strong>
+        </div>
+        <div>
+          <span>Status</span>
+          <strong>
+            <span class="status" [ngClass]="statusClass(selectedOrder.status)">
+              {{ selectedOrder.status }}
+            </span>
+          </strong>
+        </div>
+        <div>
+          <span>Order Number</span>
+          <strong>{{ selectedOrder.orderNumber }}</strong>
+        </div>
+      </div>
+
+      <h3 class="details-title">Products</h3>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>SKU</th>
+              <th>Unit Price</th>
+              <th>Quantity</th>
+              <th>Line Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of selectedOrder.items">
+              <td>{{ item.productName }}</td>
+              <td>{{ item.productSku }}</td>
+              <td>{{ item.unitPrice | currency:'NGN':'symbol':'1.2-2' }}</td>
+              <td>{{ item.quantity }}</td>
+              <td>{{ item.lineTotal | currency:'NGN':'symbol':'1.2-2' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="totals">
+        <div><span>Subtotal</span><strong>{{ selectedOrder.subtotal | currency:'NGN':'symbol':'1.2-2' }}</strong></div>
+        <div><span>Discount</span><strong>{{ selectedOrder.discountAmount | currency:'NGN':'symbol':'1.2-2' }}</strong></div>
+        <div><span>Tax ({{ selectedOrder.taxRate }}%)</span><strong>{{ selectedOrder.taxAmount | currency:'NGN':'symbol':'1.2-2' }}</strong></div>
+        <div class="grand-total"><span>Total</span><strong>{{ selectedOrder.totalAmount | currency:'NGN':'symbol':'1.2-2' }}</strong></div>
+      </div>
+
+      <div class="notes" *ngIf="selectedOrder.notes">
+        <strong>Notes</strong>
+        <p>{{ selectedOrder.notes }}</p>
+      </div>
+
+      <div class="modal-footer">
+        <button class="secondary-button" (click)="closeDetails()">Close</button>
+      </div>
+    </div>
+  </div>
+
+</div>

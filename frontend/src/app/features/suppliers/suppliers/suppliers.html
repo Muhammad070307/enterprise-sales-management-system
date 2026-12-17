@@ -1,0 +1,231 @@
+﻿<div class="suppliers-page">
+  <div class="page-header">
+    <div>
+      <h1>Supplier Management</h1>
+      <p>Manage supplier information and business relationships.</p>
+    </div>
+    <button class="primary-btn" type="button" (click)="openCreateModal()">
+      ＋ Add Supplier
+    </button>
+  </div>
+
+  @if (successMessage) {
+    <div class="alert success">
+      {{ successMessage }}
+      <button type="button" (click)="clearMessages()">×</button>
+    </div>
+  }
+
+  @if (errorMessage && !showFormModal) {
+    <div class="alert error">{{ errorMessage }}</div>
+  }
+
+  <section class="summary-grid">
+    <article class="summary-card">
+      <span class="summary-icon total">▤</span>
+      <div>
+        <p>Total Suppliers</p>
+        <h2>{{ suppliers.length }}</h2>
+      </div>
+    </article>
+
+    <article class="summary-card">
+      <span class="summary-icon active">✓</span>
+      <div>
+        <p>Active Suppliers</p>
+        <h2>{{ activeCount }}</h2>
+      </div>
+    </article>
+
+    <article class="summary-card">
+      <span class="summary-icon inactive">Ⅱ</span>
+      <div>
+        <p>Inactive Suppliers</p>
+        <h2>{{ inactiveCount }}</h2>
+      </div>
+    </article>
+  </section>
+
+  <section class="content-card">
+    <div class="section-heading">
+      <div>
+        <h2>Supplier Directory</h2>
+        <p>View and manage registered suppliers.</p>
+      </div>
+      <button class="refresh-btn" type="button" (click)="loadSuppliers()">↻ Refresh</button>
+    </div>
+
+    <div class="filters">
+      <input
+        type="search"
+        placeholder="Search supplier, code, contact, email or phone..."
+        [(ngModel)]="searchTerm"
+      />
+
+      <select [(ngModel)]="statusFilter">
+        <option value="ALL">All suppliers</option>
+        <option value="ACTIVE">Active only</option>
+        <option value="INACTIVE">Inactive only</option>
+      </select>
+    </div>
+
+    @if (loading) {
+      <div class="empty-state">Loading suppliers...</div>
+    } @else if (filteredSuppliers.length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">♧</div>
+        <h3>No suppliers found</h3>
+        <p>Add a supplier or change your search filters.</p>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Supplier</th>
+              <th>Supplier Code</th>
+              <th>Contact Person</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (supplier of filteredSuppliers; track supplier.id) {
+              <tr>
+                <td><strong>{{ supplier.supplierName }}</strong></td>
+                <td><span class="supplier-code">{{ supplier.supplierCode }}</span></td>
+                <td>{{ supplier.contactPerson || '—' }}</td>
+                <td>{{ supplier.email || '—' }}</td>
+                <td>{{ supplier.phone || '—' }}</td>
+                <td>
+                  <span class="status" [class.inactive]="!supplier.active">
+                    {{ supplier.active ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td>
+                  <div class="actions">
+                    <button class="text-btn" type="button" (click)="viewSupplier(supplier)">View</button>
+                    <button class="text-btn" type="button" (click)="openEditModal(supplier)">Edit</button>
+                    <button class="text-btn status-action" type="button"
+                      (click)="toggleStatus(supplier)">
+                      {{ supplier.active ? 'Deactivate' : 'Activate' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <div class="table-footer">
+      Showing {{ filteredSuppliers.length }} of {{ suppliers.length }} suppliers
+    </div>
+  </section>
+</div>
+
+@if (showFormModal) {
+  <div class="modal-backdrop" (click)="closeModals()">
+    <section class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h2>{{ editingSupplier ? 'Edit Supplier' : 'Add Supplier' }}</h2>
+          <p>{{ editingSupplier ? 'Update supplier information.' : 'Enter the supplier details below.' }}</p>
+        </div>
+        <button class="close-btn" type="button" (click)="closeModals()">×</button>
+      </div>
+
+      @if (errorMessage) {
+        <div class="alert error">{{ errorMessage }}</div>
+      }
+
+      <form (ngSubmit)="saveSupplier()">
+        <label>Supplier Name *</label>
+        <input name="supplierName" [(ngModel)]="form.supplierName"
+          maxlength="150" required placeholder="Enter supplier or company name" />
+
+        <div class="form-grid">
+          <div>
+            <label>Contact Person</label>
+            <input name="contactPerson" [(ngModel)]="form.contactPerson"
+              maxlength="150" placeholder="Contact person's name" />
+          </div>
+          <div>
+            <label>Phone Number</label>
+            <input name="phone" [(ngModel)]="form.phone"
+              maxlength="30" placeholder="Phone number" />
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div>
+            <label>Email Address</label>
+            <input name="email" type="email" [(ngModel)]="form.email"
+              maxlength="150" placeholder="supplier@example.com" />
+          </div>
+          <div>
+            <label>Tax Number</label>
+            <input name="taxNumber" [(ngModel)]="form.taxNumber"
+              maxlength="50" placeholder="Tax identification number" />
+          </div>
+        </div>
+
+        <label>Address</label>
+        <textarea name="address" [(ngModel)]="form.address"
+          maxlength="500" rows="2" placeholder="Supplier business address"></textarea>
+
+        <label>Notes</label>
+        <textarea name="notes" [(ngModel)]="form.notes"
+          maxlength="1000" rows="3" placeholder="Additional supplier information"></textarea>
+
+        <label class="checkbox-label">
+          <input type="checkbox" name="active" [(ngModel)]="form.active" />
+          Supplier is active
+        </label>
+
+        <div class="modal-actions">
+          <button class="secondary-btn" type="button" (click)="closeModals()">Cancel</button>
+          <button class="primary-btn" type="submit" [disabled]="saving">
+            {{ saving ? 'Saving...' : (editingSupplier ? 'Save Changes' : 'Create Supplier') }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+}
+
+@if (showDetailsModal && selectedSupplier) {
+  <div class="modal-backdrop" (click)="closeModals()">
+    <section class="modal details-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h2>Supplier Details</h2>
+          <p>{{ selectedSupplier.supplierCode }}</p>
+        </div>
+        <button class="close-btn" type="button" (click)="closeModals()">×</button>
+      </div>
+
+      <div class="details-grid">
+        <div><span>Supplier Name</span><strong>{{ selectedSupplier.supplierName }}</strong></div>
+        <div><span>Supplier Code</span><strong>{{ selectedSupplier.supplierCode }}</strong></div>
+        <div><span>Contact Person</span><strong>{{ selectedSupplier.contactPerson || '—' }}</strong></div>
+        <div><span>Email</span><strong>{{ selectedSupplier.email || '—' }}</strong></div>
+        <div><span>Phone</span><strong>{{ selectedSupplier.phone || '—' }}</strong></div>
+        <div><span>Tax Number</span><strong>{{ selectedSupplier.taxNumber || '—' }}</strong></div>
+        <div class="full-width"><span>Address</span><strong>{{ selectedSupplier.address || '—' }}</strong></div>
+        <div class="full-width"><span>Notes</span><strong>{{ selectedSupplier.notes || '—' }}</strong></div>
+        <div><span>Status</span><strong>{{ selectedSupplier.active ? 'Active' : 'Inactive' }}</strong></div>
+        <div><span>Date Created</span><strong>{{ selectedSupplier.createdAt | date:'mediumDate' }}</strong></div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="danger-btn" type="button" (click)="deleteSupplier(selectedSupplier)">Delete Supplier</button>
+        <button class="secondary-btn" type="button" (click)="closeModals()">Close</button>
+        <button class="primary-btn" type="button" (click)="showDetailsModal = false; openEditModal(selectedSupplier)">Edit Supplier</button>
+      </div>
+    </section>
+  </div>
+}

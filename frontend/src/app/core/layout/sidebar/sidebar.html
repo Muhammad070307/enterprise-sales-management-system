@@ -1,0 +1,36 @@
+﻿
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-logo">E</div>
+    <div>
+      <h2>ESMS</h2>
+      <span>Enterprise Sales</span>
+    </div>
+  </div>
+
+  @for (group of menuGroups; track group.title) {
+    <div class="nav-label">{{ group.title }}</div>
+
+    <nav class="navigation">
+      @for (item of group.items; track item.route) {
+        <a
+          class="nav-item"
+          [routerLink]="item.route"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' }"
+        >
+          <span class="nav-icon">{{ item.icon }}</span>
+          <span>{{ item.label }}</span>
+        </a>
+      }
+    </nav>
+  }
+
+  <div class="sidebar-footer">
+    <div class="footer-avatar">{{ initials }}</div>
+    <div>
+      <strong>{{ userName }}</strong>
+      <span>{{ userRole }}</span>
+    </div>
+  </div>
+</aside>

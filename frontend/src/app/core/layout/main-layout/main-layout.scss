@@ -1,0 +1,48 @@
+﻿:host {
+  display: block;
+  min-height: 100vh;
+}
+
+.app-layout {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  background: var(--page-bg, #f6f7fb);
+}
+
+app-sidebar {
+  display: block;
+  flex: 0 0 260px;
+  width: 260px;
+  min-height: 100vh;
+}
+
+.main-area {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+app-topbar {
+  display: block;
+  flex-shrink: 0;
+}
+
+.page-content {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  overflow-x: hidden;
+}
+
+@media (max-width: 760px) {
+  .app-layout {
+    display: flex;
+  }
+
+  app-sidebar {
+    flex-basis: 220px;
+    width: 220px;
+  }
+}

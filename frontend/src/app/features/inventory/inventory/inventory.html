@@ -1,0 +1,275 @@
+﻿<div class="inventory-page">
+
+  <div class="page-header">
+    <div>
+      <h1>Inventory Management</h1>
+      <p>Monitor stock levels and manage inventory movements.</p>
+    </div>
+
+    <div class="header-actions">
+      <button class="secondary-button" (click)="loadStock()" [disabled]="loading">
+        ↻ Refresh
+      </button>
+      <button class="primary-button" (click)="openMovement('STOCK_IN')">
+        + Stock In
+      </button>
+    </div>
+  </div>
+
+  <div class="alert success" *ngIf="successMessage">
+    {{ successMessage }}
+    <button (click)="successMessage = ''">×</button>
+  </div>
+
+  <div class="alert error" *ngIf="errorMessage">
+    {{ errorMessage }}
+    <button (click)="errorMessage = ''">×</button>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <span>Total Products</span>
+      <strong>{{ totalProducts }}</strong>
+      <small>Products with inventory records</small>
+    </div>
+
+    <div class="summary-card warning-card">
+      <span>Low Stock</span>
+      <strong>{{ lowStockCount }}</strong>
+      <small>Products at or below minimum level</small>
+    </div>
+
+    <div class="summary-card healthy-card">
+      <span>Healthy Stock</span>
+      <strong>{{ healthyStockCount }}</strong>
+      <small>Products above minimum level</small>
+    </div>
+  </div>
+
+  <section class="content-card">
+    <div class="section-heading">
+      <div>
+        <h2>Stock Overview</h2>
+        <p>Current stock quantities for your products.</p>
+      </div>
+    </div>
+
+    <div class="filters">
+      <input
+        type="text"
+        [(ngModel)]="searchTerm"
+        placeholder="Search product name or SKU..." />
+
+      <select [(ngModel)]="filter">
+        <option value="ALL">All products</option>
+        <option value="LOW">Low stock only</option>
+        <option value="HEALTHY">Healthy stock</option>
+      </select>
+    </div>
+
+    <div class="loading" *ngIf="loading">
+      Loading inventory...
+    </div>
+
+    <div class="empty-state" *ngIf="!loading && filteredStock.length === 0">
+      <h3>No inventory records found</h3>
+      <p>Try changing your search or filter.</p>
+    </div>
+
+    <div class="table-wrapper" *ngIf="!loading && filteredStock.length > 0">
+      <table>
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>SKU</th>
+            <th>Current Stock</th>
+            <th>Minimum Stock</th>
+            <th>Stock Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let item of filteredStock">
+            <td class="product-name">{{ item.productName }}</td>
+            <td>{{ item.sku }}</td>
+            <td class="quantity">{{ item.stockQuantity }}</td>
+            <td>{{ item.minimumStockLevel }}</td>
+            <td>
+              <span class="stock-status"
+                [ngClass]="item.lowStock ? 'low' : 'healthy'">
+                {{ item.lowStock ? 'Low Stock' : 'Healthy' }}
+              </span>
+            </td>
+            <td>
+              <div class="action-buttons">
+                <button class="view-button" (click)="viewHistory(item)">
+                  History
+                </button>
+                <button class="stock-in-button"
+                  (click)="openMovement('STOCK_IN', item)">
+                  + In
+                </button>
+                <button class="stock-out-button"
+                  (click)="openMovement('STOCK_OUT', item)">
+                  − Out
+                </button>
+                <button class="adjust-button"
+                  (click)="openMovement('ADJUSTMENT', item)">
+                  Adjust
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- STOCK MOVEMENT MODAL -->
+  <div class="modal-backdrop" *ngIf="showMovementModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h2>
+            {{ movementType === 'STOCK_IN' ? 'Stock In' :
+               movementType === 'STOCK_OUT' ? 'Stock Out' :
+               'Stock Adjustment' }}
+          </h2>
+          <p>Record an inventory transaction.</p>
+        </div>
+        <button class="close-button" (click)="closeMovement()">×</button>
+      </div>
+
+      <form (ngSubmit)="submitMovement()">
+        <div class="form-group">
+          <label>Product *</label>
+          <select name="productId" [(ngModel)]="form.productId" required>
+            <option [ngValue]="null">Select product</option>
+            <option *ngFor="let product of products" [ngValue]="product.id">
+              {{ product.name }} ({{ product.sku }})
+            </option>
+          </select>
+        </div>
+
+        <div class="form-group" *ngIf="movementType !== 'ADJUSTMENT'">
+          <label>Quantity *</label>
+          <input
+            type="number"
+            name="quantity"
+            [(ngModel)]="form.quantity"
+            min="1"
+            step="1"
+            required />
+        </div>
+
+        <div class="form-group" *ngIf="movementType === 'ADJUSTMENT'">
+          <label>New Stock Quantity *</label>
+          <input
+            type="number"
+            name="newStockQuantity"
+            [(ngModel)]="form.newStockQuantity"
+            min="0"
+            step="1"
+            required />
+        </div>
+
+        <div class="form-group">
+          <label>Reason *</label>
+          <textarea
+            name="reason"
+            [(ngModel)]="form.reason"
+            rows="3"
+            maxlength="500"
+            required
+            placeholder="Explain why this stock transaction is being recorded"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Reference (Optional)</label>
+          <input
+            type="text"
+            name="reference"
+            [(ngModel)]="form.reference"
+            maxlength="100"
+            placeholder="Purchase order or reference number" />
+        </div>
+
+        <div class="modal-error" *ngIf="errorMessage">
+          {{ errorMessage }}
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="secondary-button"
+            (click)="closeMovement()">
+            Close
+          </button>
+          <button type="submit" class="primary-button" [disabled]="saving">
+            {{ saving ? 'Processing...' : 'Submit Transaction' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MOVEMENT HISTORY MODAL -->
+  <div class="modal-backdrop" *ngIf="showHistoryModal">
+    <div class="modal history-modal">
+      <div class="modal-header">
+        <div>
+          <h2>Movement History</h2>
+          <p>{{ selectedProduct?.productName }} — {{ selectedProduct?.sku }}</p>
+        </div>
+        <button class="close-button" (click)="closeHistory()">×</button>
+      </div>
+
+      <div class="loading" *ngIf="historyLoading">
+        Loading movement history...
+      </div>
+
+      <div class="empty-state"
+        *ngIf="!historyLoading && movements.length === 0">
+        <h3>No movements found</h3>
+        <p>There are no recorded movements for this product.</p>
+      </div>
+
+      <div class="table-wrapper"
+        *ngIf="!historyLoading && movements.length > 0">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Movement</th>
+              <th>Previous</th>
+              <th>Change</th>
+              <th>New Stock</th>
+              <th>Reason</th>
+              <th>Reference</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let movement of movements">
+              <td>{{ movement.createdAt | date:'short' }}</td>
+              <td>
+                <span class="movement-type"
+                  [ngClass]="movementClass(movement.movementType)">
+                  {{ movementLabel(movement.movementType) }}
+                </span>
+              </td>
+              <td>{{ movement.previousQuantity }}</td>
+              <td>{{ movement.quantityChange > 0 ? '+' : '' }}{{ movement.quantityChange }}</td>
+              <td class="quantity">{{ movement.newQuantity }}</td>
+              <td>{{ movement.reason }}</td>
+              <td>{{ movement.reference || '—' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="modal-footer">
+        <button class="secondary-button" (click)="closeHistory()">Close</button>
+      </div>
+    </div>
+  </div>
+
+</div>

@@ -1,0 +1,174 @@
+﻿<section class="page-content">
+      <div class="page-heading">
+        <div>
+          <h1>Products</h1>
+          <p>Manage your products, prices and stock information.</p>
+        </div>
+        <button class="primary-btn" (click)="openAddForm()">+ Add Product</button>
+      </div>
+
+      <div class="summary-row">
+        <div class="summary-card">
+          <span>Total Products</span>
+          <strong>{{ products.length }}</strong>
+        </div>
+        <div class="summary-card">
+          <span>Active Products</span>
+          <strong>{{ activeCount }}</strong>
+        </div>
+        <div class="summary-card">
+          <span>Low Stock Products</span>
+          <strong>{{ lowStockCount }}</strong>
+        </div>
+      </div>
+
+      <div class="message error" *ngIf="errorMessage">{{ errorMessage }}</div>
+      <div class="message success" *ngIf="successMessage">{{ successMessage }}</div>
+
+      <section class="table-card">
+        <div class="table-heading">
+          <div>
+            <h2>Product Catalogue</h2>
+            <p>View and manage all registered products.</p>
+          </div>
+          <input
+            type="search"
+            placeholder="Search name, SKU or category..."
+            [(ngModel)]="searchTerm"
+            (ngModelChange)="applySearch()">
+        </div>
+
+        <div class="loading" *ngIf="loading">Loading products...</div>
+
+        <div class="table-wrapper" *ngIf="!loading">
+          <table>
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>SKU</th>
+                <th>Category</th>
+                <th>Cost Price</th>
+                <th>Selling Price</th>
+                <th>Stock</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let product of filteredProducts">
+                <td>
+                  <strong>{{ product.name }}</strong>
+                  <small>{{ product.description || 'No description' }}</small>
+                </td>
+                <td>{{ product.sku }}</td>
+                <td>{{ product.categoryName }}</td>
+                <td>{{ product.costPrice | currency:'NGN':'symbol':'1.2-2' }}</td>
+                <td>{{ product.sellingPrice | currency:'NGN':'symbol':'1.2-2' }}</td>
+                <td>
+                  <strong>{{ product.stockQuantity }}</strong>
+                  <small>Minimum: {{ product.minimumStockLevel }}</small>
+                  <span class="stock-warning"
+                    *ngIf="product.stockQuantity <= product.minimumStockLevel">Low stock</span>
+                </td>
+                <td>
+                  <span class="status" [class.inactive]="!product.active">
+                    {{ product.active ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td>
+                  <div class="actions">
+                    <button class="edit-btn" (click)="openEditForm(product)">Edit</button>
+                    <button class="delete-btn" (click)="deleteProduct(product)">Delete</button>
+                  </div>
+                </td>
+              </tr>
+
+              <tr *ngIf="filteredProducts.length === 0">
+                <td colspan="8" class="empty-state">
+                  {{ searchTerm ? 'No matching products found.' : 'No products available.' }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+<div class="modal-backdrop" *ngIf="showForm">
+  <section class="product-modal">
+    <div class="modal-heading">
+      <div>
+        <h2>{{ editingId ? 'Edit Product' : 'Add New Product' }}</h2>
+        <p>Enter the product information below.</p>
+      </div>
+      <button class="close-btn" (click)="closeForm()">×</button>
+    </div>
+
+    <div class="message error" *ngIf="errorMessage">{{ errorMessage }}</div>
+
+    <form (ngSubmit)="saveProduct()">
+      <div class="form-grid">
+        <label>
+          Product Name *
+          <input name="name" [(ngModel)]="form.name" required maxlength="150">
+        </label>
+
+        <label>
+          SKU *
+          <input name="sku" [(ngModel)]="form.sku" required maxlength="60">
+        </label>
+
+        <label>
+          Category *
+          <select name="categoryId" [(ngModel)]="form.categoryId" required>
+            <option [ngValue]="0" disabled>Select category</option>
+            <option *ngFor="let category of categories" [ngValue]="category.id">
+              {{ category.name }}
+            </option>
+          </select>
+        </label>
+
+        <label>
+          Cost Price (₦) *
+          <input type="number" name="costPrice" [(ngModel)]="form.costPrice"
+            min="0" step="0.01" required>
+        </label>
+
+        <label>
+          Selling Price (₦) *
+          <input type="number" name="sellingPrice" [(ngModel)]="form.sellingPrice"
+            min="0" step="0.01" required>
+        </label>
+
+        <label>
+          Minimum Stock Level *
+          <input type="number" name="minimumStockLevel"
+            [(ngModel)]="form.minimumStockLevel" min="0" required>
+        </label>
+
+        <label class="full-width">
+          Description
+          <textarea name="description" [(ngModel)]="form.description"
+            maxlength="1000" rows="3"></textarea>
+        </label>
+
+        <label class="checkbox-label">
+          <input type="checkbox" name="active" [(ngModel)]="form.active">
+          Active product
+        </label>
+      </div>
+
+      <p class="form-note">
+        Current stock is managed separately in Inventory Management.
+      </p>
+
+      <div class="modal-actions">
+        <button type="button" class="cancel-btn" (click)="closeForm()">Cancel</button>
+        <button type="submit" class="primary-btn" [disabled]="saving">
+          {{ saving ? 'Saving...' : (editingId ? 'Update Product' : 'Save Product') }}
+        </button>
+      </div>
+    </form>
+  </section>
+</div>
+

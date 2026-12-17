@@ -1,0 +1,56 @@
+
+<main class="settings-page">
+
+  <section class="page-heading">
+    <div>
+      <h1>System Settings</h1>
+      <p>Manage your ESMS application configuration and administration.</p>
+    </div>
+  </section>
+
+  <section class="settings-intro">
+    <div>
+      <h2>Settings & Configuration</h2>
+      <p>
+        Configure your organization, manage users, control system access
+        and maintain your application.
+      </p>
+    </div>
+    <div class="settings-intro-icon">⚙</div>
+  </section>
+
+  <section class="settings-grid">
+
+    @for (section of settingsSections; track section.route) {
+      <article
+        class="settings-card"
+        tabindex="0"
+        role="link"
+        (click)="openSection(section.route)"
+        (keydown.enter)="openSection(section.route)"
+        (keydown.space)="openSection(section.route); $event.preventDefault()">
+
+        <div class="card-icon">
+          {{ section.icon }}
+        </div>
+
+        <div class="card-content">
+          <h3>{{ section.title }}</h3>
+          <p>{{ section.description }}</p>
+        </div>
+
+        <div class="card-footer">
+          <span>Manage Settings</span>
+          <span class="arrow">→</span>
+        </div>
+
+      </article>
+    }
+
+  </section>
+
+  <footer class="settings-footer">
+    ESMS · Enterprise Sales Management System
+  </footer>
+
+</main>

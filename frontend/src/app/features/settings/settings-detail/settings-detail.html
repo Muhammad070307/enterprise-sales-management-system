@@ -1,0 +1,1006 @@
+﻿<main class="settings-detail-page">
+
+  <div class="detail-header">
+    <a routerLink="/settings" class="back-link">
+      &larr; Back to Settings
+    </a>
+
+    <h1>{{ currentSection?.title ?? 'Settings' }}</h1>
+    <p>{{ currentSection?.description }}</p>
+  </div>
+
+  <!-- USER MANAGEMENT -->
+  <section *ngIf="section === 'users'" class="users-section">
+
+    <div class="section-toolbar">
+      <div>
+        <h2>Application Users</h2>
+        <p>Users currently registered in the ESMS application.</p>
+      </div>
+
+      <button
+        type="button"
+        class="refresh-button"
+        (click)="loadUsers()"
+        [disabled]="loadingUsers">
+        {{ loadingUsers ? 'Loading...' : 'Refresh Users' }}
+      </button>
+    </div>
+
+        <!-- CREATE USER FORM -->
+    <div class="create-user-card">
+
+      <div class="create-user-heading">
+        <h3>Create New User Account</h3>
+        <p>Add a staff member and assign one of the available system roles.</p>
+      </div>
+
+      <div *ngIf="createUserSuccess" class="success-card">
+        {{ createUserSuccess }}
+      </div>
+
+      <div *ngIf="createUserError" class="error-card">
+        {{ createUserError }}
+      </div>
+
+      <form (ngSubmit)="createUser()" #userForm="ngForm">
+
+        <div class="create-user-grid">
+
+          <div class="form-group">
+            <label for="newUserName">Full Name</label>
+            <input
+              id="newUserName"
+              type="text"
+              name="fullName"
+              [(ngModel)]="newUser.fullName"
+              placeholder="Enter full name"
+              maxlength="150"
+              required>
+          </div>
+
+          <div class="form-group">
+            <label for="newUserEmail">Email Address</label>
+            <input
+              id="newUserEmail"
+              type="email"
+              name="email"
+              [(ngModel)]="newUser.email"
+              placeholder="Enter email address"
+              maxlength="150"
+              required>
+          </div>
+
+          <div class="form-group">
+            <label for="newUserPassword">Temporary Password</label>
+            <input
+              id="newUserPassword"
+              type="password"
+              name="password"
+              [(ngModel)]="newUser.password"
+              placeholder="Minimum 12 characters"
+              minlength="12"
+              maxlength="72"
+              autocomplete="new-password"
+              required>
+          </div>
+
+          <div class="form-group">
+            <label for="newUserRole">Assign Role</label>
+            <select
+              id="newUserRole"
+              name="roleCode"
+              [(ngModel)]="newUser.roleCode"
+              required>
+
+              <option
+                *ngFor="let role of availableUserRoles"
+                [value]="role.code">
+                {{ role.name }}
+              </option>
+
+            </select>
+          </div>
+
+        </div>
+
+        <button
+          type="submit"
+          class="create-user-button"
+          [disabled]="creatingUser || !userForm.valid">
+
+          {{ creatingUser ? 'Creating Account...' : 'Create User Account' }}
+
+        </button>
+
+      </form>
+    </div>
+
+    <div *ngIf="loadingUsers" class="state-card">
+      <span class="loader"></span>
+      <p>Loading users from the server...</p>
+    </div>
+
+    <div *ngIf="usersError && !loadingUsers" class="error-card">
+      <strong>Unable to load users</strong>
+      <p>{{ usersError }}</p>
+      <button type="button" class="retry-button" (click)="loadUsers()">
+        Try Again
+      </button>
+    </div>
+
+    <div
+      *ngIf="!loadingUsers && !usersError && users.length === 0"
+      class="state-card">
+      <h3>No users found</h3>
+      <p>There are currently no registered application users.</p>
+    </div>
+
+    <div
+      *ngIf="!loadingUsers && !usersError && users.length > 0"
+      class="table-card">
+
+      <div class="table-summary">
+        <span>Total registered users</span>
+        <strong>{{ users.length }}</strong>
+      </div>
+
+      <div class="table-responsive">
+        <table class="users-table">
+          <thead>
+            <tr>
+              <th>USER</th>
+              <th>EMAIL ADDRESS</th>
+              <th>ASSIGNED ROLE</th>
+              <th>ACCOUNT STATUS</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let user of users">
+              <td>
+                <div class="user-name">
+                  <span class="user-avatar">
+                    {{ user.fullName.charAt(0).toUpperCase() }}
+                  </span>
+                  <div>
+                    <strong>{{ user.fullName }}</strong>
+                    <small>User ID: {{ user.id }}</small>
+                  </div>
+                </div>
+              </td>
+
+              <td>{{ user.email }}</td>
+
+              <td>
+                <span class="role-label">
+                  {{ getRoleNames(user.roles) }}
+                </span>
+              </td>
+
+              <td>
+                <span
+                  class="status-label"
+                  [class.enabled]="user.enabled"
+                  [class.disabled]="!user.enabled">
+                  {{ user.enabled ? 'Active' : 'Disabled' }}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+       <p class="read-only-note">
+      You can create accounts here and view registered users in the table above.
+    </p>
+
+  </section>
+
+  <!-- ROLES AND PERMISSIONS -->
+  <section *ngIf="section === 'roles'" class="roles-section">
+
+    <div class="section-toolbar">
+      <div>
+        <h2>System Roles</h2>
+        <p>Review the access levels and permissions assigned to each role.</p>
+      </div>
+
+      <button
+        type="button"
+        class="refresh-button"
+        (click)="loadRoles()"
+        [disabled]="loadingRoles">
+        {{ loadingRoles ? 'Loading...' : 'Refresh Roles' }}
+      </button>
+    </div>
+
+    <div *ngIf="loadingRoles" class="state-card">
+      <span class="loader"></span>
+      <p>Loading roles and permissions from the server...</p>
+    </div>
+
+    <div *ngIf="rolesError && !loadingRoles" class="error-card">
+      <strong>Unable to load roles</strong>
+      <p>{{ rolesError }}</p>
+      <button type="button" class="retry-button" (click)="loadRoles()">
+        Try Again
+      </button>
+    </div>
+
+    <div
+      *ngIf="!loadingRoles && !rolesError && roles.length === 0"
+      class="state-card">
+      <h3>No roles found</h3>
+      <p>No role configuration was returned by the server.</p>
+    </div>
+
+    <ng-container *ngIf="!loadingRoles && !rolesError && roles.length > 0">
+
+      <div class="roles-overview">
+        <div class="overview-card">
+          <span class="overview-label">Total Roles</span>
+          <strong>{{ roles.length }}</strong>
+          <small>Configured system roles</small>
+        </div>
+
+        <div class="overview-card">
+          <span class="overview-label">Total Permissions</span>
+          <strong>
+            {{ getTotalPermissions() }}
+          </strong>
+          <small>Across all assigned roles</small>
+        </div>
+      </div>
+
+      <div class="roles-grid">
+
+        <article class="role-card" *ngFor="let role of paginatedRoles; let roleIndex = index">
+          <div class="record-number">Role #{{ getRolePageNumber(roleIndex) }}</div>
+
+          <div class="role-card-header">
+            <div class="role-icon">
+              {{ role.name.charAt(0).toUpperCase() }}
+            </div>
+<div class="role-heading">
+              <h3>{{ formatRoleName(role.name) }}</h3>
+              <span>{{ role.code }}</span>
+            </div>
+          </div>
+
+          <div class="role-card-summary">
+            <div>
+              <span class="permission-count">
+                {{ role.permissions?.length ?? 0 }}
+              </span>
+              <span class="permission-count-label">
+                Permissions assigned
+              </span>
+            </div>
+
+            <span class="read-only-label">Read only</span>
+          </div>
+
+          <div class="permission-list">
+
+            <h4>Assigned Permissions</h4>
+
+            <div
+              class="permission-item"
+              *ngFor="let permission of getPaginatedPermissions(role); let permissionIndex = index">
+
+              <span class="permission-number">{{ getPermissionStartNumber(role) + permissionIndex }}.</span>
+              <div class="permission-indicator"></div>
+
+              <div class="permission-information">
+                <strong>
+                  {{ formatPermissionCode(permission.code) }}
+                </strong>
+
+                <small>
+                  {{ permission.description || 'No description available.' }}
+                </small>
+              </div>
+
+            </div>
+
+            <p
+              *ngIf="!role.permissions || role.permissions.length === 0"
+              class="no-permissions">
+              No permissions assigned to this role.
+            </p>
+
+            <div
+              class="pagination-controls permission-pagination"
+              *ngIf="(role.permissions?.length ?? 0) > permissionPageSize">
+
+              <span class="pagination-info">
+                Page {{ getPermissionPage(role) }} of {{ getPermissionTotalPages(role) }}
+              </span>
+
+              <div class="pagination-actions">
+                <button
+                  type="button"
+                  (click)="setPermissionPage(role, getPermissionPage(role) - 1)"
+                  [disabled]="getPermissionPage(role) === 1">
+                  Previous
+                </button>
+
+                <button
+                  type="button"
+                  (click)="setPermissionPage(role, getPermissionPage(role) + 1)"
+                  [disabled]="getPermissionPage(role) === getPermissionTotalPages(role)">
+                  Next
+                </button>
+              </div>
+            </div>
+
+          </div>
+
+        </article>
+
+      </div>
+
+      <div class="pagination-controls role-pagination"
+           *ngIf="roles.length > rolePageSize">
+
+        <span class="pagination-info">
+          Showing {{ (currentRolePage - 1) * rolePageSize + 1 }}–{{ Math.min(currentRolePage * rolePageSize, roles.length) }}
+          of {{ roles.length }} roles
+          (Page {{ currentRolePage }} of {{ totalRolePages }})
+        </span>
+
+        <div class="pagination-actions">
+          <button
+            type="button"
+            (click)="setRolePage(currentRolePage - 1)"
+            [disabled]="currentRolePage === 1">
+            Previous
+          </button>
+
+          <button
+            type="button"
+            (click)="setRolePage(currentRolePage + 1)"
+            [disabled]="currentRolePage === totalRolePages">
+            Next
+          </button>
+        </div>
+      </div>
+
+      <p class="read-only-note">
+        Roles and permission assignments are displayed in read-only mode.
+        No changes have been made to the existing configuration.
+      </p>
+
+    </ng-container>
+
+  </section>
+
+   <!-- SYSTEM PREFERENCES -->
+  <section *ngIf="section === 'preferences'" class="preferences-section">
+
+    <div *ngIf="loadingPreferences" class="state-card">
+      <span class="loader"></span>
+      <p>Loading system preferences...</p>
+    </div>
+
+    <div *ngIf="preferencesError && !loadingPreferences" class="error-card">
+      <strong>Preferences Error</strong>
+      <p>{{ preferencesError }}</p>
+      <button type="button" class="retry-button" (click)="loadPreferences()">
+        Try Again
+      </button>
+    </div>
+
+    <ng-container *ngIf="!loadingPreferences">
+
+      <div class="preferences-intro">
+        <div>
+          <h2>Application Configuration</h2>
+          <p>Configure regional, display and notification preferences for ESMS.</p>
+        </div>
+        <span class="preferences-label">SYSTEM-WIDE</span>
+      </div>
+
+      <div class="preferences-card">
+
+        <div class="preferences-card-header">
+          <div class="preferences-icon">RG</div>
+          <div>
+            <h3>Regional Settings</h3>
+            <p>Control how dates, language and currency are displayed.</p>
+          </div>
+        </div>
+
+        <div class="preferences-fields">
+
+          <div class="preference-field">
+            <label for="currency">Currency</label>
+            <select
+              id="currency"
+              [value]="preferences.currency"
+              (change)="preferences.currency = $any($event.target).value">
+              <option value="NGN">Nigerian Naira (NGN ₦)</option>
+              <option value="USD">US Dollar (USD $)</option>
+              <option value="GBP">British Pound (GBP £)</option>
+              <option value="EUR">Euro (EUR €)</option>
+            </select>
+            <small>Default currency used throughout the application.</small>
+          </div>
+
+          <div class="preference-field">
+            <label for="language">Application Language</label>
+            <select
+              id="language"
+              [value]="preferences.language"
+              (change)="preferences.language = $any($event.target).value">
+              <option value="en">English</option>
+            </select>
+            <small>Language used for application labels and messages.</small>
+          </div>
+
+          <div class="preference-field">
+            <label for="timeZone">Time Zone</label>
+            <select
+              id="timeZone"
+              [value]="preferences.timeZone"
+              (change)="preferences.timeZone = $any($event.target).value">
+              <option value="Africa/Lagos">Africa/Lagos (West Africa Time)</option>
+              <option value="UTC">UTC</option>
+              <option value="Europe/London">Europe/London</option>
+              <option value="America/New_York">America/New_York</option>
+            </select>
+            <small>Time zone used when displaying dates and times.</small>
+          </div>
+
+          <div class="preference-field">
+            <label for="dateFormat">Date Format</label>
+            <select
+              id="dateFormat"
+              [value]="preferences.dateFormat"
+              (change)="preferences.dateFormat = $any($event.target).value">
+              <option value="dd/MM/yyyy">DD/MM/YYYY</option>
+              <option value="MM/dd/yyyy">MM/DD/YYYY</option>
+              <option value="yyyy-MM-dd">YYYY-MM-DD</option>
+            </select>
+            <small>Preferred date format across the application.</small>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="preferences-card">
+
+        <div class="preferences-card-header">
+          <div class="preferences-icon">DS</div>
+          <div>
+            <h3>Display Settings</h3>
+            <p>Control the number of records displayed on each page.</p>
+          </div>
+        </div>
+
+        <div class="preference-field records-field">
+          <label for="recordsPerPage">Records Per Page</label>
+          <select
+            id="recordsPerPage"
+            [value]="preferences.recordsPerPage"
+            (change)="preferences.recordsPerPage = +$any($event.target).value">
+            <option [value]="10">10 records</option>
+            <option [value]="20">20 records</option>
+            <option [value]="50">50 records</option>
+            <option [value]="100">100 records</option>
+          </select>
+          <small>Default number of records displayed in paginated lists.</small>
+        </div>
+
+      </div>
+
+      <div class="preferences-card">
+
+        <div class="preferences-card-header">
+          <div class="preferences-icon">NT</div>
+          <div>
+            <h3>Notification Settings</h3>
+            <p>Choose which application notifications are enabled.</p>
+          </div>
+        </div>
+
+        <div class="notification-option">
+          <div>
+            <strong>Email Notifications</strong>
+            <p>Allow the system to send notifications through email.</p>
+          </div>
+
+          <label class="toggle-switch">
+            <input
+              type="checkbox"
+              [checked]="preferences.emailNotifications"
+              (change)="preferences.emailNotifications = $any($event.target).checked">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div class="notification-option">
+          <div>
+            <strong>In-App Notifications</strong>
+            <p>Display notifications inside the ESMS application.</p>
+          </div>
+
+          <label class="toggle-switch">
+            <input
+              type="checkbox"
+              [checked]="preferences.inAppNotifications"
+              (change)="preferences.inAppNotifications = $any($event.target).checked">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+      </div>
+
+      <div *ngIf="preferencesSuccess" class="success-card">
+        {{ preferencesSuccess }}
+      </div>
+
+      <div class="preferences-actions">
+        <button
+          type="button"
+          class="reset-preferences-button"
+          (click)="resetPreferences()"
+          [disabled]="savingPreferences">
+          Reset to Defaults
+        </button>
+
+        <button
+          type="button"
+          class="save-preferences-button"
+          (click)="savePreferences()"
+          [disabled]="savingPreferences">
+          {{ savingPreferences ? 'Saving...' : 'Save Preferences' }}
+        </button>
+      </div>
+
+      <p class="preferences-footnote">
+        Changes are stored in the system database and apply to the system-wide configuration.
+      </p>
+
+    </ng-container>
+  </section>
+
+
+  <!-- SECURITY SETTINGS -->
+  <section *ngIf="section === 'security'" class="preferences-section">
+
+    <div *ngIf="loadingSecurity" class="state-card">
+      <span class="loader"></span>
+      <p>Loading security settings from the server...</p>
+    </div>
+
+    <div *ngIf="securityError && !loadingSecurity" class="error-card">
+      <strong>Security Settings Error</strong>
+      <p>{{ securityError }}</p>
+      <button type="button" class="retry-button" (click)="loadSecuritySettings()">
+        Try Again
+      </button>
+    </div>
+
+    <ng-container *ngIf="!loadingSecurity && !securityError">
+
+      <div class="preferences-intro">
+        <div>
+          <h2>Security Configuration</h2>
+          <p>Manage password requirements, account protection and session security.</p>
+        </div>
+        <span class="preferences-label">SYSTEM-WIDE</span>
+      </div>
+
+      <div class="preferences-card">
+        <div class="preferences-card-header">
+          <div class="preferences-icon">PW</div>
+          <div>
+            <h3>Password Policy</h3>
+            <p>Configure the minimum password requirements for user accounts.</p>
+          </div>
+        </div>
+
+        <div class="preferences-fields">
+
+          <div class="preference-field">
+            <label for="minimumPasswordLength">Minimum Password Length</label>
+            <input
+              id="minimumPasswordLength"
+              type="number"
+              min="8"
+              max="128"
+              [value]="securitySettings.minimumPasswordLength"
+              (input)="securitySettings.minimumPasswordLength = +$any($event.target).value">
+            <small>Minimum number of characters required.</small>
+          </div>
+
+        </div>
+
+        <div class="notification-option">
+          <div>
+            <strong>Require Uppercase Letters</strong>
+            <p>Passwords must contain an uppercase letter.</p>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox"
+              [checked]="securitySettings.requireUppercase"
+              (change)="securitySettings.requireUppercase = $any($event.target).checked">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div class="notification-option">
+          <div>
+            <strong>Require Lowercase Letters</strong>
+            <p>Passwords must contain a lowercase letter.</p>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox"
+              [checked]="securitySettings.requireLowercase"
+              (change)="securitySettings.requireLowercase = $any($event.target).checked">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div class="notification-option">
+          <div>
+            <strong>Require Numbers</strong>
+            <p>Passwords must contain at least one number.</p>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox"
+              [checked]="securitySettings.requireNumber"
+              (change)="securitySettings.requireNumber = $any($event.target).checked">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div class="notification-option">
+          <div>
+            <strong>Require Special Characters</strong>
+            <p>Passwords must contain a special character.</p>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox"
+              [checked]="securitySettings.requireSpecial"
+              (change)="securitySettings.requireSpecial = $any($event.target).checked">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="preferences-card">
+        <div class="preferences-card-header">
+          <div class="preferences-icon">AL</div>
+          <div>
+            <h3>Account Lockout Protection</h3>
+            <p>Control how the system responds to repeated failed login attempts.</p>
+          </div>
+        </div>
+
+        <div class="preferences-fields">
+
+          <div class="preference-field">
+            <label for="maximumFailedAttempts">Maximum Failed Login Attempts</label>
+            <input
+              id="maximumFailedAttempts"
+              type="number"
+              min="1"
+              max="20"
+              [value]="securitySettings.maximumFailedAttempts"
+              (input)="securitySettings.maximumFailedAttempts = +$any($event.target).value">
+            <small>Number of unsuccessful attempts before account lockout.</small>
+          </div>
+
+          <div class="preference-field">
+            <label for="lockoutDurationMinutes">Account Lockout Duration (Minutes)</label>
+            <input
+              id="lockoutDurationMinutes"
+              type="number"
+              min="1"
+              max="1440"
+              [value]="securitySettings.lockoutDurationMinutes"
+              (input)="securitySettings.lockoutDurationMinutes = +$any($event.target).value">
+            <small>How long a locked account remains inaccessible.</small>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="preferences-card">
+        <div class="preferences-card-header">
+          <div class="preferences-icon">SS</div>
+          <div>
+            <h3>Session Management</h3>
+            <p>Configure automatic session expiration.</p>
+          </div>
+        </div>
+
+        <div class="preference-field">
+          <label for="sessionTimeoutSeconds">Session Timeout (Seconds)</label>
+          <input
+            id="sessionTimeoutSeconds"
+            type="number"
+            min="60"
+            max="86400"
+            [value]="securitySettings.sessionTimeoutSeconds"
+            (input)="securitySettings.sessionTimeoutSeconds = +$any($event.target).value">
+          <small>
+            Current setting:
+            {{ securitySettings.sessionTimeoutSeconds / 60 }} minutes.
+            Minimum 60 seconds; maximum 24 hours.
+          </small>
+        </div>
+      </div>
+
+      <div *ngIf="securitySuccess" class="success-card">
+        {{ securitySuccess }}
+      </div>
+
+      <div class="preferences-actions">
+        <button
+          type="button"
+          class="save-preferences-button"
+          (click)="saveSecuritySettings()"
+          [disabled]="savingSecurity">
+          {{ savingSecurity ? 'Saving...' : 'Save Security Settings' }}
+        </button>
+      </div>
+
+      <p class="preferences-footnote">
+        Security configuration is stored in the system database.
+        Only the Super Admin can update these settings.
+      </p>
+
+    </ng-container>
+  </section>
+
+ <!-- COMPANY PROFILE -->
+<section *ngIf="section === 'company'" class="detail-card">
+
+  <div class="detail-icon">CP</div>
+
+  <h2>Company Profile</h2>
+  <p>Manage your organization's identity and contact information.</p>
+
+  <div *ngIf="loadingCompany" class="development-status">
+    Loading company profile...
+  </div>
+
+  <div *ngIf="companyError" class="error-message">
+    {{ companyError }}
+  </div>
+
+  <div *ngIf="companySuccess" class="success-message">
+    {{ companySuccess }}
+  </div>
+
+  <form
+    *ngIf="!loadingCompany"
+    (ngSubmit)="saveCompanyProfile()"
+    class="company-profile-form">
+
+    <div class="company-form-grid">
+
+      <div class="form-group">
+        <label>Company Name *</label>
+        <input
+          type="text"
+          name="companyName"
+          [(ngModel)]="companyProfile.companyName"
+          required
+          maxlength="150">
+      </div>
+
+      <div class="form-group">
+        <label>Legal Name</label>
+        <input
+          type="text"
+          name="legalName"
+          [(ngModel)]="companyProfile.legalName"
+          maxlength="150">
+      </div>
+
+      <div class="form-group">
+        <label>Registration Number</label>
+        <input
+          type="text"
+          name="registrationNumber"
+          [(ngModel)]="companyProfile.registrationNumber">
+      </div>
+
+      <div class="form-group">
+        <label>Tax Identification Number</label>
+        <input
+          type="text"
+          name="taxIdentificationNumber"
+          [(ngModel)]="companyProfile.taxIdentificationNumber">
+      </div>
+
+      <div class="form-group">
+        <label>Business Email</label>
+        <input
+          type="email"
+          name="email"
+          [(ngModel)]="companyProfile.email">
+      </div>
+
+      <div class="form-group">
+        <label>Phone Number</label>
+        <input
+          type="tel"
+          name="phone"
+          [(ngModel)]="companyProfile.phone">
+      </div>
+
+      <div class="form-group">
+        <label>Website</label>
+        <input
+          type="url"
+          name="website"
+          [(ngModel)]="companyProfile.website">
+      </div>
+
+      <div class="form-group">
+        <label>Country</label>
+        <input
+          type="text"
+          name="country"
+          [(ngModel)]="companyProfile.country">
+      </div>
+
+      <div class="form-group">
+        <label>City</label>
+        <input
+          type="text"
+          name="city"
+          [(ngModel)]="companyProfile.city">
+      </div>
+
+      <div class="form-group">
+        <label>State</label>
+        <input
+          type="text"
+          name="state"
+          [(ngModel)]="companyProfile.state">
+      </div>
+
+      <div class="form-group full-width">
+        <label>Business Address</label>
+        <textarea
+          name="address"
+          [(ngModel)]="companyProfile.address"
+          rows="3"
+          maxlength="500"></textarea>
+      </div>
+
+      <div class="form-group full-width">
+        <label>Company Logo URL</label>
+        <input
+          type="url"
+          name="logoUrl"
+          [(ngModel)]="companyProfile.logoUrl"
+          maxlength="500"
+          placeholder="https://example.com/logo.png">
+      </div>
+
+    </div>
+
+    <button
+      type="submit"
+      class="save-button"
+      [disabled]="savingCompany || loadingCompany">
+
+      {{ savingCompany ? 'Saving...' : 'Save Company Profile' }}
+
+    </button>
+
+  </form>
+
+</section>
+
+
+<!-- BACKUP AND MAINTENANCE -->
+<section *ngIf="section === 'backup'" class="detail-card backup-page">
+
+  <div class="detail-icon">BM</div>
+
+  <h2>Backup & Maintenance</h2>
+  <p>Manage your ESMS database backups and protect your business data.</p>
+
+  <div class="backup-actions">
+    <button
+      type="button"
+      class="save-button"
+      (click)="createBackup()"
+      [disabled]="creatingBackup || loadingBackups">
+
+      {{ creatingBackup ? 'Creating Backup...' : 'Create Database Backup' }}
+    </button>
+
+    <button
+      type="button"
+      class="backup-refresh-button"
+      (click)="loadBackups()"
+      [disabled]="loadingBackups || creatingBackup">
+      {{ loadingBackups ? 'Refreshing...' : 'Refresh History' }}
+    </button>
+  </div>
+
+  <div *ngIf="backupSuccess" class="company-success">
+    {{ backupSuccess }}
+  </div>
+
+  <div *ngIf="backupError" class="company-error">
+    {{ backupError }}
+  </div>
+
+  <div class="backup-summary">
+    <div>
+      <span>Total Backups</span>
+      <strong>{{ backups.length }}</strong>
+    </div>
+
+    <div>
+      <span>Backup Storage</span>
+      <strong>C:\ESMS-Backups</strong>
+    </div>
+  </div>
+
+  <div class="backup-history">
+    <h3>Database Backup History</h3>
+
+    <p *ngIf="loadingBackups">Loading backup history...</p>
+
+    <div *ngIf="!loadingBackups && backups.length === 0">
+      No backups found. Create your first database backup.
+    </div>
+
+    <div class="backup-table-wrapper"
+         *ngIf="!loadingBackups && backups.length > 0">
+
+      <table class="backup-table">
+        <thead>
+          <tr>
+            <th>Backup File</th>
+            <th>Size</th>
+            <th>Date Created</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let backup of backups">
+            <td>{{ backup.fileName }}</td>
+            <td>{{ formatBackupSize(backup.sizeBytes) }}</td>
+            <td>{{ backup.createdAt | date:'medium' }}</td>
+            <td>
+              <button
+                type="button"
+                class="backup-download-button"
+                (click)="downloadBackup(backup.fileName)"
+                [disabled]="!!downloadingBackup">
+                {{ downloadingBackup === backup.fileName
+                  ? 'Downloading...'
+                  : 'Download' }}
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+    </div>
+  </div>
+
+  <div class="backup-information">
+    <h3>Maintenance Information</h3>
+    <p><strong>Database:</strong> PostgreSQL</p>
+    <p><strong>Database name:</strong> enterprise_sales_db</p>
+    <p><strong>Backup format:</strong> PostgreSQL custom archive (.dump)</p>
+    <p><strong>Backup location:</strong> C:\ESMS-Backups</p>
+  </div>
+
+</section>

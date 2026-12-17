@@ -1,0 +1,186 @@
+:host {
+  display: block;
+}
+
+.topbar {
+  min-height: 86px;
+  background: white;
+  border-bottom: 1px solid #e9edf3;
+  padding: 17px 30px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  transition: background 0.2s, color 0.2s;
+}
+
+.page-heading h1 {
+  margin: 0 0 5px;
+  color: #17243d;
+  font-size: 22px;
+}
+
+.page-heading p {
+  margin: 0;
+  color: #8792a5;
+  font-size: 12px;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #f5f7fb;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: #8290a6;
+}
+
+.search-box input {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  width: 120px;
+  font-size: 12px;
+}
+
+.action-button,
+.logout-button {
+  min-height: 38px;
+  border: 1px solid #e1e6ee;
+  background: #f8fafc;
+  color: #344256;
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.action-button:hover,
+.logout-button:hover {
+  background: #eaf0f8;
+}
+
+.notification {
+  width: 38px;
+  padding: 8px;
+  font-size: 17px;
+}
+
+.logout-button {
+  background: #fff5f5;
+  color: #c62828;
+  border-color: #f3d5d5;
+}
+
+.logout-button:hover {
+  background: #fee2e2;
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.profile-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #e7efff;
+  color: #2864d7;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.profile-info strong {
+  display: block;
+  color: #26344c;
+  font-size: 11px;
+}
+
+.profile-info span {
+  color: #8b96a8;
+  font-size: 10px;
+}
+
+/* Dark mode */
+:host-context(html.dark-theme) .topbar {
+  background: #172033;
+  border-color: #303c50;
+}
+
+:host-context(html.dark-theme) .page-heading h1,
+:host-context(html.dark-theme) .profile-info strong {
+  color: #f1f5f9;
+}
+
+:host-context(html.dark-theme) .page-heading p,
+:host-context(html.dark-theme) .profile-info span {
+  color: #a6b3c6;
+}
+
+:host-context(html.dark-theme) .search-box,
+:host-context(html.dark-theme) .action-button {
+  background: #253249;
+  border-color: #3b4a61;
+  color: #e2e8f0;
+}
+
+:host-context(html.dark-theme) .search-box input {
+  color: #f1f5f9;
+}
+
+:host-context(html.dark-theme) .logout-button {
+  background: #492a34;
+  border-color: #71404b;
+  color: #fecaca;
+}
+
+@media (max-width: 850px) {
+  .topbar {
+    padding: 15px;
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .topbar-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .search-box {
+    flex: 1;
+  }
+
+  .search-box input {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .theme-button span {
+    display: none;
+  }
+
+  .profile-info {
+    display: none;
+  }
+
+  .topbar-actions {
+    gap: 7px;
+  }
+}

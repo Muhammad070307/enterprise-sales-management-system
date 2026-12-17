@@ -1,0 +1,326 @@
+﻿<div class="payments-page">
+  <div class="page-header">
+    <div>
+      <h1>Payments Management</h1>
+      <p>Track customer payments, transactions and refunds.</p>
+    </div>
+    <button class="primary-btn" (click)="openPaymentModal()">＋ Record Payment</button>
+  </div>
+
+  @if (successMessage) {
+    <div class="alert success">
+      {{ successMessage }}
+      <button type="button" (click)="clearMessages()">×</button>
+    </div>
+  }
+
+  @if (errorMessage && !showPaymentModal && !showRefundModal) {
+    <div class="alert error">{{ errorMessage }}</div>
+  }
+
+  <section class="summary-grid">
+    <article class="summary-card">
+      <span class="summary-icon received">₦</span>
+      <div>
+        <p>Total Payments Received</p>
+        <h2>{{ totalReceived | currency:'NGN':'symbol-narrow':'1.2-2' }}</h2>
+      </div>
+    </article>
+
+    <article class="summary-card">
+      <span class="summary-icon refunded">↩</span>
+      <div>
+        <p>Total Refunded</p>
+        <h2>{{ totalRefunded | currency:'NGN':'symbol-narrow':'1.2-2' }}</h2>
+      </div>
+    </article>
+
+    <article class="summary-card">
+      <span class="summary-icon net">₦</span>
+      <div>
+        <p>Net Payments</p>
+        <h2>{{ totalNet | currency:'NGN':'symbol-narrow':'1.2-2' }}</h2>
+      </div>
+    </article>
+
+    <article class="summary-card">
+      <span class="summary-icon count">▤</span>
+      <div>
+        <p>Completed Transactions</p>
+        <h2>{{ completedCount }}</h2>
+      </div>
+    </article>
+  </section>
+
+  <section class="content-card">
+    <div class="section-heading">
+      <div>
+        <h2>Transaction History</h2>
+        <p>View and manage recorded payment transactions.</p>
+      </div>
+      <button class="refresh-btn" type="button" (click)="loadData()">↻ Refresh</button>
+    </div>
+
+    <div class="filters">
+      <input
+  type="search"
+  placeholder="Search reference, invoice number or payment ID..."
+  [(ngModel)]="searchTerm"
+  (ngModelChange)="resetPagination()"
+/>
+
+      <select [(ngModel)]="statusFilter">
+        <option value="ALL">All statuses</option>
+        <option value="COMPLETED">Completed</option>
+        <option value="PARTIALLY_REFUNDED">Partially refunded</option>
+        <option value="REFUNDED">Refunded</option>
+      </select>
+
+      <select [(ngModel)]="methodFilter">
+        <option value="ALL">All payment methods</option>
+        @for (method of paymentMethods; track method) {
+          <option [value]="method">{{ method.replace('_', ' ') }}</option>
+        }
+      </select>
+    </div>
+
+    @if (loading) {
+      <div class="empty-state">Loading payment transactions...</div>
+    } @else if (filteredPayments.length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">₦</div>
+        <h3>No payment transactions found</h3>
+        <p>Payments will appear here after they have been recorded.</p>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Payment Reference</th>
+              <th>Invoice</th>
+              <th>Payment Date</th>
+              <th>Method</th>
+              <th>Amount</th>
+              <th>Refunded</th>
+              <th>Net Amount</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (payment of paginatedPayments; track payment.id) {
+              <tr>
+                <td>
+                  <strong>{{ payment.paymentReference || ('PAY-' + payment.id) }}</strong>
+                  <small>Payment #{{ payment.id }}</small>
+                </td>
+                <td>{{ payment.invoiceNumber || ('Invoice #' + payment.invoiceId) }}</td>
+                <td>{{ payment.receivedAt ? (payment.receivedAt | date:'mediumDate') : '—' }}</td>
+                <td>{{ payment.method.replace('_', ' ') }}</td>
+                <td>{{ payment.amount | currency:'NGN':'symbol-narrow':'1.2-2' }}</td>
+                <td>{{ payment.refundedAmount | currency:'NGN':'symbol-narrow':'1.2-2' }}</td>
+                <td class="net-value">{{ payment.netAmount | currency:'NGN':'symbol-narrow':'1.2-2' }}</td>
+                <td><span class="status">{{ payment.status.replace('_', ' ') }}</span></td>
+                <td>
+                  <div class="actions">
+                    <button class="text-btn" type="button" (click)="openDetails(payment)">View</button>
+                    @if (payment.status !== 'REFUNDED') {
+                      <button class="text-btn refund-link" type="button" (click)="openRefundModal(payment)">Refund</button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <div class="table-footer">
+  <span>
+    Showing {{ startRecord }}–{{ endRecord }}
+    of {{ filteredPayments.length }} transactions
+  </span>
+
+  <div class="pagination">
+    <label>
+      Rows:
+      <select [ngModel]="pageSize"
+        (ngModelChange)="changePageSize($event)">
+        @for (size of pageSizeOptions; track size) {
+          <option [ngValue]="size">{{ size }}</option>
+        }
+      </select>
+    </label>
+
+    <button type="button"
+      [disabled]="currentPage === 1"
+      (click)="changePage(currentPage - 1)">
+      Previous
+    </button>
+
+    @for (page of pageNumbers; track page) {
+      <button type="button"
+        [class.active]="currentPage === page"
+        (click)="changePage(page)">
+        {{ page }}
+      </button>
+    }
+
+    <button type="button"
+      [disabled]="currentPage === totalPages"
+      (click)="changePage(currentPage + 1)">
+      Next
+    </button>
+  </div>
+</div>
+
+@if (showPaymentModal) {
+  <div class="modal-backdrop" (click)="closeModals()">
+    <section class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h2>Record Payment</h2>
+          <p>Record a payment against an outstanding invoice.</p>
+        </div>
+        <button class="close-btn" type="button" (click)="closeModals()">×</button>
+      </div>
+
+      @if (errorMessage) {
+        <div class="alert error">{{ errorMessage }}</div>
+      }
+
+      <form (ngSubmit)="recordPayment()">
+        <label>Invoice *</label>
+        <select name="invoiceId" [(ngModel)]="paymentForm.invoiceId" required>
+          <option [ngValue]="null">Select an outstanding invoice</option>
+          @for (invoice of availableInvoices; track invoice.id) {
+            <option [ngValue]="invoice.id">
+              {{ invoice.invoiceNumber }} — {{ invoice.customerName }} — Balance:
+              {{ invoice.balanceDue | currency:'NGN':'symbol-narrow':'1.2-2' }}
+            </option>
+          }
+        </select>
+
+        <label>Payment Amount (₦) *</label>
+        <input name="amount" type="number" min="0.01" step="0.01"
+          [(ngModel)]="paymentForm.amount" required placeholder="Enter amount" />
+
+        <label>Payment Method *</label>
+        <select name="method" [(ngModel)]="paymentForm.method" required>
+          @for (method of paymentMethods; track method) {
+            <option [value]="method">{{ method.replace('_', ' ') }}</option>
+          }
+        </select>
+
+        <label>Payment Reference</label>
+        <input name="paymentReference" [(ngModel)]="paymentForm.paymentReference"
+          maxlength="100" placeholder="Optional transaction reference" />
+
+        <label>Notes</label>
+        <textarea name="notes" [(ngModel)]="paymentForm.notes"
+          maxlength="1000" rows="3" placeholder="Additional information (optional)"></textarea>
+
+        <div class="modal-actions">
+          <button class="secondary-btn" type="button" (click)="closeModals()">Cancel</button>
+          <button class="primary-btn" type="submit" [disabled]="saving">
+            {{ saving ? 'Recording...' : 'Record Payment' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+}
+
+@if (showDetailsModal && selectedPayment) {
+  <div class="modal-backdrop" (click)="closeModals()">
+    <section class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h2>Payment Details</h2>
+          <p>{{ selectedPayment.paymentReference || ('Payment #' + selectedPayment.id) }}</p>
+        </div>
+        <button class="close-btn" type="button" (click)="closeModals()">×</button>
+      </div>
+
+      <div class="details-grid">
+        <div><span>Invoice</span><strong>{{ selectedPayment.invoiceNumber || ('#' + selectedPayment.invoiceId) }}</strong></div>
+        <div><span>Payment Method</span><strong>{{ selectedPayment.method.replace('_', ' ') }}</strong></div>
+        <div><span>Payment Amount</span><strong>{{ selectedPayment.amount | currency:'NGN':'symbol-narrow':'1.2-2' }}</strong></div>
+        <div><span>Refunded Amount</span><strong>{{ selectedPayment.refundedAmount | currency:'NGN':'symbol-narrow':'1.2-2' }}</strong></div>
+        <div><span>Net Amount</span><strong>{{ selectedPayment.netAmount | currency:'NGN':'symbol-narrow':'1.2-2' }}</strong></div>
+        <div><span>Status</span><strong>{{ selectedPayment.status.replace('_', ' ') }}</strong></div>
+        <div><span>Received At</span><strong>{{ selectedPayment.receivedAt | date:'medium' }}</strong></div>
+        <div><span>Notes</span><strong>{{ selectedPayment.notes || 'No notes' }}</strong></div>
+      </div>
+
+      <h3 class="refund-heading">Refund History</h3>
+      @if (refunds.length === 0) {
+        <p class="muted">No refunds recorded for this payment.</p>
+      } @else {
+        <div class="refund-list">
+          @for (refund of refunds; track refund.id) {
+            <div class="refund-row">
+              <div>
+                <strong>{{ refund.refundReference }}</strong>
+                <small>{{ refund.reason }}</small>
+                <small>{{ refund.refundedAt | date:'medium' }}</small>
+              </div>
+              <strong>{{ refund.amount | currency:'NGN':'symbol-narrow':'1.2-2' }}</strong>
+            </div>
+          }
+        </div>
+      }
+
+      <div class="modal-actions">
+        <button class="secondary-btn" type="button" (click)="closeModals()">Close</button>
+        @if (selectedPayment.status !== 'REFUNDED') {
+          <button class="primary-btn" type="button" (click)="openRefundModal(selectedPayment)">Process Refund</button>
+        }
+      </div>
+    </section>
+  </div>
+}
+
+@if (showRefundModal && selectedPayment) {
+  <div class="modal-backdrop" (click)="closeModals()">
+    <section class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h2>Process Refund</h2>
+          <p>{{ selectedPayment.paymentReference || ('Payment #' + selectedPayment.id) }}</p>
+        </div>
+        <button class="close-btn" type="button" (click)="closeModals()">×</button>
+      </div>
+
+      @if (errorMessage) {
+        <div class="alert error">{{ errorMessage }}</div>
+      }
+
+      <div class="refund-balance">
+        <span>Remaining refundable amount</span>
+        <strong>
+          {{ (selectedPayment.amount - selectedPayment.refundedAmount) | currency:'NGN':'symbol-narrow':'1.2-2' }}
+        </strong>
+      </div>
+
+      <form (ngSubmit)="recordRefund()">
+        <label>Refund Amount (₦) *</label>
+        <input name="refundAmount" type="number" min="0.01" step="0.01"
+          [(ngModel)]="refundForm.amount" required placeholder="Enter refund amount" />
+
+        <label>Reason for Refund *</label>
+        <textarea name="reason" [(ngModel)]="refundForm.reason"
+          maxlength="1000" rows="4" required placeholder="Explain the reason for this refund"></textarea>
+
+        <div class="modal-actions">
+          <button class="secondary-btn" type="button" (click)="closeModals()">Cancel</button>
+          <button class="primary-btn" type="submit" [disabled]="saving">
+            {{ saving ? 'Processing...' : 'Confirm Refund' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+}

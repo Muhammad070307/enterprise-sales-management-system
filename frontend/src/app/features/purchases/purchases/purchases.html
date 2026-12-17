@@ -1,0 +1,307 @@
+﻿<div class="purchases-page">
+  <div class="page-header">
+    <div>
+      <h1>Purchases & Procurement</h1>
+      <p>Manage supplier orders, approvals and goods received.</p>
+    </div>
+    <button class="primary-btn" (click)="openCreateModal()">＋ Create Purchase Order</button>
+  </div>
+
+  <div class="message error" *ngIf="errorMessage">
+    <span>{{ errorMessage }}</span>
+    <button (click)="clearMessages()">×</button>
+  </div>
+  <div class="message success" *ngIf="successMessage">
+    <span>{{ successMessage }}</span>
+    <button (click)="clearMessages()">×</button>
+  </div>
+
+  <section class="stats-grid">
+    <article class="stat-card">
+      <span>Total Purchase Orders</span>
+      <strong>{{ totalOrders }}</strong>
+      <small>All recorded orders</small>
+    </article>
+    <article class="stat-card">
+      <span>Awaiting Approval</span>
+      <strong>{{ pendingOrders }}</strong>
+      <small>Pending review</small>
+    </article>
+    <article class="stat-card">
+      <span>Fully Received</span>
+      <strong>{{ receivedOrders }}</strong>
+      <small>Completed deliveries</small>
+    </article>
+    <article class="stat-card">
+      <span>Total Order Value</span>
+      <strong>{{ totalValue | currency:'NGN':'symbol-narrow':'1.2-2' }}</strong>
+      <small>Purchase order value</small>
+    </article>
+  </section>
+
+  <section class="content-card">
+    <div class="toolbar">
+      <div>
+        <h2>Purchase Orders</h2>
+        <p>Review and manage procurement activities.</p>
+      </div>
+      <button class="outline-btn" (click)="loadPurchases()">↻ Refresh</button>
+    </div>
+
+    <div class="filters">
+      <input
+        type="search"
+        placeholder="Search order number or supplier..."
+        [(ngModel)]="searchTerm">
+
+      <select [(ngModel)]="statusFilter">
+        <option value="ALL">All statuses</option>
+        <option value="DRAFT">Draft</option>
+        <option value="PENDING_APPROVAL">Pending Approval</option>
+        <option value="APPROVED">Approved</option>
+        <option value="PARTIALLY_RECEIVED">Partially Received</option>
+        <option value="RECEIVED">Received</option>
+        <option value="REJECTED">Rejected</option>
+        <option value="CANCELLED">Cancelled</option>
+      </select>
+    </div>
+
+    <div class="loading" *ngIf="loading">Loading purchase orders...</div>
+
+    <div class="table-wrap" *ngIf="!loading">
+      <table *ngIf="filteredPurchases.length; else emptyState">
+        <thead>
+          <tr>
+            <th>Order Number</th>
+            <th>Supplier</th>
+            <th>Items</th>
+            <th>Total Amount</th>
+            <th>Status</th>
+            <th>Date Created</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let order of filteredPurchases">
+            <td class="order-number">{{ order.orderNumber }}</td>
+            <td>
+              <strong>{{ order.supplierName }}</strong>
+              <small class="sub-text">{{ order.supplierCode }}</small>
+            </td>
+            <td>{{ order.items?.length || 0 }} item(s)</td>
+            <td class="amount">{{ order.totalAmount | currency:'NGN':'symbol-narrow':'1.2-2' }}</td>
+            <td>
+              <span class="status" [ngClass]="order.status.toLowerCase()">
+                {{ statusLabel(order.status) }}
+              </span>
+            </td>
+            <td>{{ order.createdAt | date:'mediumDate' }}</td>
+            <td><button class="table-btn" (click)="viewPurchase(order)">View details</button></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <ng-template #emptyState>
+        <div class="empty-state">
+          <div class="empty-icon">▣</div>
+          <h3>No purchase orders found</h3>
+          <p>Purchase orders will appear here when available.</p>
+        </div>
+      </ng-template>
+    </div>
+  </section>
+</div>
+
+<!-- CREATE PURCHASE ORDER -->
+<div class="modal-backdrop" *ngIf="showCreateModal" (click)="closeCreateModal()">
+  <section class="modal large-modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div>
+        <h2>Create Purchase Order</h2>
+        <p>Select a supplier and add the products you want to purchase.</p>
+      </div>
+      <button class="close-btn" (click)="closeCreateModal()">×</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Supplier *</label>
+        <select [(ngModel)]="form.supplierId">
+          <option [ngValue]="0">Select supplier</option>
+          <option *ngFor="let supplier of suppliers" [ngValue]="supplier.id">
+            {{ supplier.supplierName }} ({{ supplier.supplierCode }})
+          </option>
+        </select>
+        <small *ngIf="!suppliers.length">No active suppliers available.</small>
+      </div>
+
+      <div class="items-heading">
+        <h3>Order Items</h3>
+        <button class="outline-btn" (click)="addItem()">＋ Add Item</button>
+      </div>
+
+      <div class="purchase-line" *ngFor="let item of form.items; let i = index">
+        <div class="form-group product-field">
+          <label>Product *</label>
+          <select [(ngModel)]="item.productId" (ngModelChange)="onProductChange(item)">
+            <option [ngValue]="0">Select product</option>
+            <option *ngFor="let product of products" [ngValue]="product.id">
+              {{ product.name }} — {{ product.sku }}
+            </option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Quantity *</label>
+          <input type="number" min="1" [(ngModel)]="item.quantity">
+        </div>
+        <div class="form-group">
+          <label>Unit Cost (₦) *</label>
+          <input type="number" min="0.01" step="0.01" [(ngModel)]="item.unitCost">
+        </div>
+        <div class="line-total">
+          <label>Line Total</label>
+          <strong>{{ item.quantity * item.unitCost | currency:'NGN':'symbol-narrow':'1.2-2' }}</strong>
+        </div>
+        <button class="remove-btn" title="Remove item" (click)="removeItem(i)" [disabled]="form.items.length === 1">×</button>
+      </div>
+
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea rows="3" maxlength="1000" [(ngModel)]="form.notes"
+          placeholder="Additional purchase information..."></textarea>
+      </div>
+
+      <div class="estimated-total">
+        <span>Estimated Order Total</span>
+        <strong>{{ estimatedTotal | currency:'NGN':'symbol-narrow':'1.2-2' }}</strong>
+      </div>
+
+      <div class="message error" *ngIf="errorMessage">{{ errorMessage }}</div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="outline-btn" (click)="closeCreateModal()">Close</button>
+      <button class="primary-btn" (click)="createPurchase()" [disabled]="saving">
+        {{ saving ? 'Creating...' : 'Create Purchase Order' }}
+      </button>
+    </div>
+  </section>
+</div>
+
+<!-- PURCHASE ORDER DETAILS -->
+<div class="modal-backdrop" *ngIf="showDetailsModal && selectedPurchase" (click)="closeModals()">
+  <section class="modal large-modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div>
+        <h2>Purchase Order Details</h2>
+        <p>{{ selectedPurchase.orderNumber }}</p>
+      </div>
+      <button class="close-btn" (click)="closeModals()">×</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="detail-grid">
+        <div><label>Supplier</label><strong>{{ selectedPurchase.supplierName }}</strong></div>
+        <div><label>Supplier Code</label><strong>{{ selectedPurchase.supplierCode }}</strong></div>
+        <div><label>Status</label><span class="status" [ngClass]="selectedPurchase.status.toLowerCase()">{{ statusLabel(selectedPurchase.status) }}</span></div>
+        <div><label>Total Amount</label><strong>{{ selectedPurchase.totalAmount | currency:'NGN':'symbol-narrow':'1.2-2' }}</strong></div>
+        <div><label>Created By</label><strong>{{ selectedPurchase.createdBy || '—' }}</strong></div>
+        <div><label>Approved By</label><strong>{{ selectedPurchase.approvedBy || '—' }}</strong></div>
+        <div><label>Date Created</label><strong>{{ selectedPurchase.createdAt | date:'medium' }}</strong></div>
+        <div><label>Approved At</label><strong>{{ selectedPurchase.approvedAt ? (selectedPurchase.approvedAt | date:'medium') : '—' }}</strong></div>
+      </div>
+
+      <h3 class="section-heading">Purchase Items</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Quantity</th>
+              <th>Received</th>
+              <th>Remaining</th>
+              <th>Unit Cost</th>
+              <th>Line Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of selectedPurchase.items">
+              <td><strong>{{ item.productName }}</strong><small class="sub-text">{{ item.sku }}</small></td>
+              <td>{{ item.quantity }}</td>
+              <td>{{ item.receivedQuantity }}</td>
+              <td>{{ item.remainingQuantity }}</td>
+              <td>{{ item.unitCost | currency:'NGN':'symbol-narrow':'1.2-2' }}</td>
+              <td>{{ item.lineTotal | currency:'NGN':'symbol-narrow':'1.2-2' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="notes-box" *ngIf="selectedPurchase.notes">
+        <label>Notes</label>
+        <p>{{ selectedPurchase.notes }}</p>
+      </div>
+
+      <div class="action-bar">
+        <button class="outline-btn" *ngIf="selectedPurchase.status === 'DRAFT'"
+          (click)="submitPurchase(selectedPurchase)">Submit for Approval</button>
+
+        <button class="primary-btn" *ngIf="selectedPurchase.status === 'PENDING_APPROVAL'"
+          (click)="approvePurchase(selectedPurchase)">Approve</button>
+
+        <button class="danger-btn" *ngIf="selectedPurchase.status === 'PENDING_APPROVAL'"
+          (click)="rejectPurchase(selectedPurchase)">Reject</button>
+
+        <button class="primary-btn"
+          *ngIf="selectedPurchase.status === 'APPROVED' || selectedPurchase.status === 'PARTIALLY_RECEIVED'"
+          (click)="openReceiveModal(selectedPurchase)">Receive Goods</button>
+
+        <button class="danger-btn"
+          *ngIf="selectedPurchase.status === 'DRAFT' || selectedPurchase.status === 'PENDING_APPROVAL' || selectedPurchase.status === 'APPROVED'"
+          (click)="cancelPurchase(selectedPurchase)">Cancel Order</button>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="outline-btn" (click)="closeModals()">Close</button>
+    </div>
+  </section>
+</div>
+
+<!-- RECEIVE GOODS -->
+<div class="modal-backdrop" *ngIf="showReceiveModal && selectedPurchase" (click)="closeModals()">
+  <section class="modal large-modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div>
+        <h2>Receive Goods</h2>
+        <p>{{ selectedPurchase.orderNumber }} — enter quantities received.</p>
+      </div>
+      <button class="close-btn" (click)="closeModals()">×</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="message warning">
+        Receiving goods updates product inventory. Confirm the quantities before submitting.
+      </div>
+
+      <div class="receipt-row receipt-heading">
+        <span>Product</span><span>Remaining</span><span>Receive Now</span>
+      </div>
+
+      <div class="receipt-row" *ngFor="let item of receiptItems">
+        <strong>{{ item.productName }}</strong>
+        <span>{{ item.remaining }}</span>
+        <input type="number" min="1" [max]="item.remaining" [(ngModel)]="item.quantity">
+      </div>
+
+      <div class="message error" *ngIf="errorMessage">{{ errorMessage }}</div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="outline-btn" (click)="closeModals()">Close</button>
+      <button class="primary-btn" (click)="receiveGoods()" [disabled]="saving">
+        {{ saving ? 'Receiving...' : 'Confirm Goods Received' }}
+      </button>
+    </div>
+  </section>
+</div>

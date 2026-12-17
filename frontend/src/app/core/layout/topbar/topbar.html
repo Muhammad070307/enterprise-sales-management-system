@@ -1,0 +1,40 @@
+<header class="topbar">
+  <div class="page-heading">
+    <h1>Dashboard</h1>
+    <p>Welcome back. Here's your business overview.</p>
+  </div>
+
+  <div class="topbar-actions">
+    <div class="search-box">
+      <span>?</span>
+      <input type="search" placeholder="Search..." aria-label="Search">
+    </div>
+
+    <button
+      class="action-button theme-button"
+      (click)="toggleTheme()"
+      [attr.aria-label]="isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'"
+      [title]="isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'">
+      {{ isDarkMode ? '?' : '?' }}
+      <span>{{ isDarkMode ? 'Light Mode' : 'Dark Mode' }}</span>
+    </button>
+
+    <button class="action-button notification" aria-label="Notifications"
+      title="Notifications">
+      ?
+    </button>
+
+    <div class="profile">
+      <div class="profile-avatar">{{ initials }}</div>
+      <div class="profile-info">
+        <strong>{{ userName }}</strong>
+        <span>{{ userRole }}</span>
+      </div>
+    </div>
+
+    <button class="logout-button" (click)="logout()" title="Logout">
+      <span>?</span>
+      Logout
+    </button>
+  </div>
+</header>

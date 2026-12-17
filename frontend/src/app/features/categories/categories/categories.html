@@ -1,0 +1,183 @@
+﻿<section class="page-content">
+      <div class="page-heading">
+        <div>
+          <h1>Categories</h1>
+          <p>Organise and manage your product categories.</p>
+        </div>
+
+        <button class="primary-btn" (click)="openAddForm()">
+          + Add Category
+        </button>
+      </div>
+
+      <div class="summary-row">
+        <div class="summary-card">
+          <span>Total Categories</span>
+          <strong>{{ categories.length }}</strong>
+        </div>
+
+        <div class="summary-card">
+          <span>Active Categories</span>
+          <strong>{{ activeCount }}</strong>
+        </div>
+
+        <div class="summary-card">
+          <span>Inactive Categories</span>
+          <strong>{{ inactiveCount }}</strong>
+        </div>
+      </div>
+
+      <div class="message error" *ngIf="errorMessage">
+        {{ errorMessage }}
+      </div>
+
+      <div class="message success" *ngIf="successMessage">
+        {{ successMessage }}
+      </div>
+
+      <section class="table-card">
+        <div class="table-heading">
+          <div>
+            <h2>Category List</h2>
+            <p>View and manage your product categories.</p>
+          </div>
+
+          <input
+            type="search"
+            placeholder="Search categories..."
+            [(ngModel)]="searchTerm"
+            (ngModelChange)="applySearch()">
+        </div>
+
+        <div class="loading" *ngIf="loading">
+          Loading categories...
+        </div>
+
+        <div class="table-wrapper" *ngIf="!loading">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Category Name</th>
+                <th>Description</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let category of filteredCategories">
+                <td>#{{ category.id }}</td>
+
+                <td>
+                  <strong>{{ category.name }}</strong>
+                </td>
+
+                <td>
+                  {{ category.description || 'No description' }}
+                </td>
+
+                <td>
+                  <span
+                    class="status"
+                    [class.inactive]="!category.active">
+                    {{ category.active ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+
+                <td>
+                  <div class="actions">
+                    <button
+                      class="edit-btn"
+                      (click)="openEditForm(category)">
+                      Edit
+                    </button>
+
+                    <button
+                      class="delete-btn"
+                      (click)="deleteCategory(category)">
+                      Delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+
+              <tr *ngIf="filteredCategories.length === 0">
+                <td colspan="5" class="empty-state">
+                  {{ searchTerm
+                    ? 'No matching categories found.'
+                    : 'No categories available.' }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+<div class="modal-backdrop" *ngIf="showForm">
+  <section class="category-modal">
+    <div class="modal-heading">
+      <div>
+        <h2>{{ editingId ? 'Edit Category' : 'Add New Category' }}</h2>
+        <p>Enter the category information below.</p>
+      </div>
+
+      <button class="close-btn" (click)="closeForm()">×</button>
+    </div>
+
+    <div class="message error" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </div>
+
+    <form (ngSubmit)="saveCategory()">
+      <div class="form-grid">
+        <label>
+          Category Name *
+          <input
+            name="name"
+            [(ngModel)]="form.name"
+            maxlength="100"
+            required>
+        </label>
+
+        <label class="full-width">
+          Description
+          <textarea
+            name="description"
+            [(ngModel)]="form.description"
+            maxlength="500"
+            rows="4">
+          </textarea>
+        </label>
+
+        <label class="checkbox-label">
+          <input
+            type="checkbox"
+            name="active"
+            [(ngModel)]="form.active">
+          Active category
+        </label>
+      </div>
+
+      <div class="modal-actions">
+        <button
+          type="button"
+          class="cancel-btn"
+          (click)="closeForm()">
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          class="primary-btn"
+          [disabled]="saving">
+          {{ saving
+            ? 'Saving...'
+            : (editingId ? 'Update Category' : 'Save Category') }}
+        </button>
+      </div>
+    </form>
+  </section>
+</div>
+

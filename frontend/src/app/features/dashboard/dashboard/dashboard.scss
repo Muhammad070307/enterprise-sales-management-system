@@ -1,0 +1,291 @@
+﻿
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+.dashboard-page {
+  width: 100%;
+  color: #1b2942;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 26px;
+
+  h1 {
+    margin: 0 0 7px;
+    font-size: 25px;
+    font-weight: 700;
+    color: #17243b;
+  }
+
+  p {
+    margin: 0;
+    color: #8290a5;
+    font-size: 13px;
+  }
+}
+
+.refresh-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 17px;
+  border: 1px solid #dce3ed;
+  border-radius: 8px;
+  background: #fff;
+  color: #26364a;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .2s, border-color .2s;
+
+  &:hover {
+    background: #f1f5fb;
+    border-color: #b9c8dc;
+  }
+
+  &:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+  }
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 17px;
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+  padding: 21px;
+  background: #fff;
+  border: 1px solid #e9eef5;
+  border-radius: 12px;
+  box-shadow: 0 3px 12px rgba(25, 42, 70, .035);
+  transition: transform .2s, box-shadow .2s;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 7px 18px rgba(25, 42, 70, .07);
+  }
+
+  h2 {
+    margin: 12px 0 5px;
+    color: #17243b;
+    font-size: 25px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  small {
+    color: #94a0b1;
+    font-size: 11px;
+  }
+}
+
+.stat-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 43px;
+  height: 43px;
+  border-radius: 11px;
+  background: #edf3ff;
+  color: #3470df;
+  font-size: 20px;
+}
+
+.stat-content {
+  min-width: 0;
+}
+
+.stat-label {
+  color: #7d899d;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.dashboard-panel {
+  margin-bottom: 22px;
+  padding: 21px;
+  background: #fff;
+  border: 1px solid #e9eef5;
+  border-radius: 12px;
+  box-shadow: 0 3px 12px rgba(25, 42, 70, .025);
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 19px;
+
+  h2 {
+    margin: 0 0 6px;
+    color: #25334b;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0;
+    color: #929daf;
+    font-size: 11px;
+  }
+
+  a {
+    color: #2864ce;
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #edf0f5;
+  border-radius: 8px;
+
+  table {
+    width: 100%;
+    min-width: 650px;
+    border-collapse: collapse;
+    text-align: left;
+  }
+
+  th {
+    padding: 13px 14px;
+    background: #f7f9fc;
+    color: #718096;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .35px;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 14px;
+    border-top: 1px solid #edf0f5;
+    color: #475569;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    transition: background .15s;
+
+    &:hover {
+      background: #f8faff;
+    }
+  }
+
+  td:first-child {
+    color: #26364a;
+    font-weight: 600;
+  }
+}
+
+.empty-state {
+  padding: 28px 15px;
+  text-align: center;
+  color: #94a0b1;
+  font-size: 12px;
+}
+
+.loading-message {
+  padding: 45px 15px;
+  text-align: center;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.error-message {
+  margin-bottom: 18px;
+  padding: 13px 15px;
+  border: 1px solid #fecdca;
+  border-radius: 8px;
+  background: #fff1f0;
+  color: #b42318;
+  font-size: 12px;
+}
+
+.dashboard-footer {
+  padding: 25px 0 8px;
+  text-align: center;
+  color: #a1aaba;
+  font-size: 10px;
+}
+
+/* Tablet */
+@media (max-width: 1100px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Mobile */
+@media (max-width: 650px) {
+  .page-header {
+    align-items: flex-start;
+    flex-direction: column;
+
+    h1 {
+      font-size: 21px;
+    }
+  }
+
+  .stats-grid {
+    gap: 11px;
+  }
+
+  .stat-card {
+    padding: 15px;
+    gap: 10px;
+
+    h2 {
+      font-size: 21px;
+    }
+  }
+
+  .dashboard-panel {
+    padding: 14px;
+  }
+
+  .panel-header {
+    align-items: flex-start;
+  }
+
+  .table-responsive table {
+    min-width: 600px;
+  }
+}
+
+/* Small phones */
+@media (max-width: 420px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stat-card {
+    padding: 17px;
+  }
+}

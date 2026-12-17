@@ -1,0 +1,32 @@
+# Java / Spring Boot
+backend/target/
+*.class
+*.jar
+
+# Angular
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+application-local.properties
+
+# Logs
+*.log
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Local backup and diagnostic files
+backend/lombok-diagnostic.txt
+backend/pom.xml.before-lombok-fix.bak
+frontend/src/app/features/settings/settings-detail/settings-detail.ts.backup-before-repair

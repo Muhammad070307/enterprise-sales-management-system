@@ -1,0 +1,81 @@
+﻿
+<div class="reports-page">
+
+  <div class="page-header">
+    <div>
+      <h1>Business Reports</h1>
+      <p>Monitor your business performance and financial position.</p>
+    </div>
+
+    <button class="refresh-btn" (click)="loadReports()" [disabled]="loading">
+      {{ loading ? 'Loading...' : 'Refresh Reports' }}
+    </button>
+  </div>
+
+  <div *ngIf="loading" class="status-message">
+    Loading business reports...
+  </div>
+
+  <div *ngIf="errorMessage" class="error-message">
+    {{ errorMessage }}
+    <button (click)="loadReports()">Try Again</button>
+  </div>
+
+  <ng-container *ngIf="report && !loading">
+
+    <section class="report-section" *ngFor="let section of paginatedSections">
+
+      <h2>{{ section.title }}</h2>
+
+      <div class="report-grid">
+
+        <div class="report-card" *ngFor="let card of section.cards">
+          <span>{{ card.label }}</span>
+
+          <strong [ngClass]="card.type">
+            {{ card.value }}
+          </strong>
+        </div>
+
+      </div>
+
+    </section>
+
+    <div class="pagination">
+
+      <div class="pagination-info">
+        Showing {{ firstCardNumber }}–{{ lastCardNumber }}
+        of {{ reportCards.length }} cards
+      </div>
+
+      <div class="pagination-controls">
+
+        <button
+          class="pagination-btn"
+          (click)="previousPage()"
+          [disabled]="currentPage === 1">
+          Previous
+        </button>
+
+        <span class="page-number">
+          Page {{ currentPage }} of {{ totalPages }}
+        </span>
+
+        <button
+          class="pagination-btn"
+          (click)="nextPage()"
+          [disabled]="currentPage === totalPages">
+          Next
+        </button>
+
+      </div>
+
+    </div>
+
+    <p class="generated-at">
+      Report generated: {{ report.generatedAt | date:'medium' }}
+    </p>
+
+  </ng-container>
+
+</div>

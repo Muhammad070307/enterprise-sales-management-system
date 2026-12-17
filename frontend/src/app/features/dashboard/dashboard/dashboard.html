@@ -1,0 +1,210 @@
+﻿
+<div class="dashboard-page">
+
+  <div class="page-header">
+    <div>
+      <h1>{{ dashboardTitle }}</h1>
+      <p>{{ dashboardDescription }}</p>
+    </div>
+
+    <button class="refresh-button" (click)="loadDashboard()">
+      ↻ Refresh
+    </button>
+  </div>
+
+  @if (loadError) {
+    <div class="error-message">
+      {{ loadError }}
+    </div>
+  }
+
+  @if (loading) {
+    <div class="loading-message">
+      Loading your dashboard...
+    </div>
+  } @else {
+
+    <div class="stats-grid">
+      @for (stat of stats; track stat.label) {
+        <div class="stat-card">
+          <div class="stat-icon">{{ stat.icon }}</div>
+          <div class="stat-content">
+            <span class="stat-label">{{ stat.label }}</span>
+            <h2>{{ stat.value }}</h2>
+            <small>{{ stat.note }}</small>
+          </div>
+        </div>
+      }
+    </div>
+
+    @if (userRole !== 'CASHIER') {
+      <section class="dashboard-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Recent Sales</h2>
+            <p>Latest sales orders</p>
+          </div>
+          <a routerLink="/sales">View Sales</a>
+        </div>
+
+        @if (recentSales.length) {
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Order Number</th>
+                  <th>Customer</th>
+                  <th>Status</th>
+                  <th>Total Amount</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (sale of recentSales; track sale.id) {
+                  <tr>
+                    <td>{{ sale.orderNumber }}</td>
+                    <td>{{ sale.customerName }}</td>
+                    <td>{{ sale.status }}</td>
+                    <td>{{ sale.totalAmount | currency:'NGN':'symbol':'1.0-0' }}</td>
+                    <td>{{ sale.createdAt | date:'mediumDate' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="empty-state">No sales orders available.</p>
+        }
+      </section>
+    }
+
+    @if (userRole === 'CASHIER' || userRole === 'SALES_REPRESENTATIVE') {
+      <section class="dashboard-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Outstanding Invoices</h2>
+            <p>Invoices that still have an unpaid balance</p>
+          </div>
+          <a routerLink="/invoices">View Invoices</a>
+        </div>
+
+        @if (outstandingInvoices.length) {
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Invoice</th>
+                  <th>Customer</th>
+                  <th>Total</th>
+                  <th>Balance Due</th>
+                  <th>Due Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (invoice of outstandingInvoices; track invoice.id) {
+                  <tr>
+                    <td>{{ invoice.invoiceNumber }}</td>
+                    <td>{{ invoice.customerName }}</td>
+                    <td>{{ invoice.totalAmount | currency:'NGN':'symbol':'1.0-0' }}</td>
+                    <td>{{ invoice.balanceDue | currency:'NGN':'symbol':'1.0-0' }}</td>
+                    <td>{{ invoice.dueDate | date:'mediumDate' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="empty-state">No outstanding invoices.</p>
+        }
+      </section>
+    }
+
+    @if (userRole === 'CASHIER' || userRole === 'SUPER_ADMIN' || userRole === 'SALES_MANAGER') {
+      <section class="dashboard-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Recent Payments</h2>
+            <p>Latest payment transactions</p>
+          </div>
+          <a routerLink="/payments">View Payments</a>
+        </div>
+
+        @if (recentPayments.length) {
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Reference</th>
+                  <th>Invoice</th>
+                  <th>Method</th>
+                  <th>Net Amount</th>
+                  <th>Status</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (payment of recentPayments; track payment.id) {
+                  <tr>
+                    <td>{{ payment.paymentReference }}</td>
+                    <td>{{ payment.invoiceNumber }}</td>
+                    <td>{{ payment.method }}</td>
+                    <td>{{ payment.netAmount | currency:'NGN':'symbol':'1.0-0' }}</td>
+                    <td>{{ payment.status }}</td>
+                    <td>{{ payment.receivedAt | date:'mediumDate' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="empty-state">No payment transactions available.</p>
+        }
+      </section>
+    }
+
+    @if (userRole === 'SUPER_ADMIN' || userRole === 'SALES_MANAGER' || userRole === 'SALES_REPRESENTATIVE') {
+      <section class="dashboard-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Low Stock Alerts</h2>
+            <p>Products that need stock attention</p>
+          </div>
+          <a routerLink="/inventory">View Inventory</a>
+        </div>
+
+        @if (lowStockProducts.length) {
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>SKU</th>
+                  <th>Current Stock</th>
+                  <th>Minimum Stock</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (product of lowStockProducts; track product.productId) {
+                  <tr>
+                    <td>{{ product.productName }}</td>
+                    <td>{{ product.sku }}</td>
+                    <td>{{ product.stockQuantity }}</td>
+                    <td>{{ product.minimumStockLevel }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="empty-state">No low-stock alerts.</p>
+        }
+      </section>
+    }
+
+  }
+
+  <footer class="dashboard-footer">
+    ESMS · Enterprise Sales Management System
+  </footer>
+
+</div>

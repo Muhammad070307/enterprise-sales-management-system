@@ -1,0 +1,310 @@
+﻿<div class="page-container">
+
+  <div class="page-heading">
+    <div>
+      <h1>Invoice Management</h1>
+      <p>Manage customer invoices, payments and outstanding balances.</p>
+    </div>
+
+    <button class="primary-button" (click)="openGenerateModal()">
+      <span>＋</span> Generate Invoice
+    </button>
+  </div>
+
+  <div class="message success-message" *ngIf="successMessage">
+    {{ successMessage }}
+    <button (click)="successMessage = ''">×</button>
+  </div>
+
+  <div class="message error-message" *ngIf="errorMessage">
+    {{ errorMessage }}
+    <button (click)="errorMessage = ''">×</button>
+  </div>
+
+  <section class="summary-grid">
+    <div class="summary-card">
+      <div class="summary-icon invoice-icon">▧</div>
+      <div>
+        <span>Total Invoices</span>
+        <h2>{{ totalInvoices }}</h2>
+        <small>Invoices generated</small>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon value-icon">₦</div>
+      <div>
+        <span>Total Invoice Value</span>
+        <h2>{{ totalValue | currency:'NGN':'symbol':'1.2-2' }}</h2>
+        <small>Combined invoice value</small>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon paid-icon">✓</div>
+      <div>
+        <span>Total Amount Paid</span>
+        <h2>{{ totalPaid | currency:'NGN':'symbol':'1.2-2' }}</h2>
+        <small>Payments received</small>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon outstanding-icon">◷</div>
+      <div>
+        <span>Outstanding Balance</span>
+        <h2>{{ totalOutstanding | currency:'NGN':'symbol':'1.2-2' }}</h2>
+        <small>Amount remaining</small>
+      </div>
+    </div>
+  </section>
+
+  <section class="content-card">
+    <div class="section-heading">
+      <div>
+        <h2>All Invoices</h2>
+        <p>View and manage invoices generated from sales orders.</p>
+      </div>
+
+      <button class="refresh-button" (click)="loadInvoices()" [disabled]="loading">
+        ↻ Refresh
+      </button>
+    </div>
+
+    <div class="filters">
+      <div class="search-box">
+        <span>⌕</span>
+        <input
+          type="text"
+          [(ngModel)]="searchTerm"
+          placeholder="Search invoice number, customer or order..."
+        />
+      </div>
+
+      <select [(ngModel)]="statusFilter">
+        <option value="ALL">All Statuses</option>
+        <option value="ISSUED">Issued</option>
+        <option value="PARTIALLY_PAID">Partially Paid</option>
+        <option value="PAID">Paid</option>
+        <option value="OVERDUE">Overdue</option>
+        <option value="VOID">Void</option>
+      </select>
+    </div>
+
+    <div class="loading-state" *ngIf="loading">
+      Loading invoices...
+    </div>
+
+    <div class="empty-state" *ngIf="!loading && filteredInvoices.length === 0">
+      <div class="empty-icon">▧</div>
+      <h3>No invoices found</h3>
+      <p>
+        {{ invoices.length === 0
+          ? 'Invoices generated from sales orders will appear here.'
+          : 'Try changing your search or status filter.' }}
+      </p>
+    </div>
+
+    <div class="table-wrapper" *ngIf="!loading && filteredInvoices.length > 0">
+      <table>
+        <thead>
+          <tr>
+            <th>INVOICE NUMBER</th>
+            <th>CUSTOMER</th>
+            <th>ORDER</th>
+            <th>ISSUE DATE</th>
+            <th>DUE DATE</th>
+            <th>TOTAL AMOUNT</th>
+            <th>BALANCE DUE</th>
+            <th>STATUS</th>
+            <th>ACTION</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let invoice of filteredInvoices">
+            <td class="invoice-number">{{ invoice.invoiceNumber }}</td>
+            <td>{{ invoice.customerName }}</td>
+            <td>{{ invoice.orderNumber }}</td>
+            <td>{{ invoice.issueDate | date:'mediumDate' }}</td>
+            <td>{{ invoice.dueDate | date:'mediumDate' }}</td>
+            <td class="amount">{{ invoice.totalAmount | currency:'NGN':'symbol':'1.2-2' }}</td>
+            <td class="amount balance">{{ invoice.balanceDue | currency:'NGN':'symbol':'1.2-2' }}</td>
+            <td>
+              <span class="status-badge" [ngClass]="statusClass(invoice.status)">
+                {{ invoice.status.replace('_', ' ') }}
+              </span>
+            </td>
+            <td>
+              <button class="view-button" (click)="openDetails(invoice)">
+                View
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-footer" *ngIf="!loading && filteredInvoices.length > 0">
+      Showing {{ filteredInvoices.length }} of {{ invoices.length }} invoices
+    </div>
+  </section>
+</div>
+
+<!-- GENERATE INVOICE MODAL -->
+<div class="modal-backdrop" *ngIf="showGenerateModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <h2>Generate Invoice</h2>
+        <p>Create an invoice from an eligible sales order.</p>
+      </div>
+      <button class="close-button" (click)="closeGenerateModal()">×</button>
+    </div>
+
+    <form (ngSubmit)="generateInvoice()">
+      <div class="form-group">
+  <label>Sales Order *</label>
+
+  <div *ngIf="loadingOrders">
+    Loading eligible sales orders...
+  </div>
+
+  <select
+    *ngIf="!loadingOrders"
+    name="orderId"
+    [(ngModel)]="generateForm.orderId"
+    required
+  >
+    <option [ngValue]="null">Select a sales order</option>
+
+    <option
+      *ngFor="let order of eligibleOrders"
+      [ngValue]="order.id"
+    >
+      {{ order.orderNumber }} -
+      {{ order.customerName }} -
+      {{ order.totalAmount | currency:'NGN':'symbol':'1.2-2' }}
+      ({{ order.status }})
+    </option>
+  </select>
+
+  <small *ngIf="!loadingOrders && eligibleOrders.length === 0">
+    No eligible sales orders available for invoicing.
+  </small>
+
+  <small>Only confirmed or completed orders without existing invoices are displayed.</small>
+</div>
+
+      <div class="form-group">
+        <label>Due Date</label>
+        <input
+          type="date"
+          name="dueDate"
+          [(ngModel)]="generateForm.dueDate"
+        />
+        <small>Leave blank to use the default 30-day payment period.</small>
+      </div>
+
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea
+          name="notes"
+          [(ngModel)]="generateForm.notes"
+          rows="3"
+          maxlength="1000"
+          placeholder="Optional invoice notes"
+        ></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="secondary-button" (click)="closeGenerateModal()">
+          Cancel
+        </button>
+        <button type="submit" class="primary-button" [disabled]="saving">
+          {{ saving ? 'Generating...' : 'Generate Invoice' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- INVOICE DETAILS MODAL -->
+<div class="modal-backdrop" *ngIf="showDetailsModal && selectedInvoice">
+  <div class="modal details-modal">
+    <div class="modal-header">
+      <div>
+        <h2>Invoice Details</h2>
+        <p>{{ selectedInvoice.invoiceNumber }}</p>
+      </div>
+      <button class="close-button" (click)="closeDetails()">×</button>
+    </div>
+
+    <div class="invoice-detail-content">
+      <div class="detail-top">
+        <div>
+          <span class="detail-label">CUSTOMER</span>
+          <h3>{{ selectedInvoice.customerName }}</h3>
+        </div>
+        <span class="status-badge" [ngClass]="statusClass(selectedInvoice.status)">
+          {{ selectedInvoice.status.replace('_', ' ') }}
+        </span>
+      </div>
+
+      <div class="detail-grid">
+        <div>
+          <span class="detail-label">Invoice Number</span>
+          <strong>{{ selectedInvoice.invoiceNumber }}</strong>
+        </div>
+        <div>
+          <span class="detail-label">Sales Order</span>
+          <strong>{{ selectedInvoice.orderNumber }}</strong>
+        </div>
+        <div>
+          <span class="detail-label">Issue Date</span>
+          <strong>{{ selectedInvoice.issueDate | date:'mediumDate' }}</strong>
+        </div>
+        <div>
+          <span class="detail-label">Due Date</span>
+          <strong>{{ selectedInvoice.dueDate | date:'mediumDate' }}</strong>
+        </div>
+      </div>
+
+      <div class="amount-breakdown">
+        <div>
+          <span>Subtotal</span>
+          <strong>{{ selectedInvoice.subtotal | currency:'NGN':'symbol':'1.2-2' }}</strong>
+        </div>
+        <div>
+          <span>Discount</span>
+          <strong>{{ selectedInvoice.discountAmount | currency:'NGN':'symbol':'1.2-2' }}</strong>
+        </div>
+        <div>
+          <span>Tax ({{ selectedInvoice.taxRate }}%)</span>
+          <strong>{{ selectedInvoice.taxAmount | currency:'NGN':'symbol':'1.2-2' }}</strong>
+        </div>
+        <div class="total-row">
+          <span>Total Amount</span>
+          <strong>{{ selectedInvoice.totalAmount | currency:'NGN':'symbol':'1.2-2' }}</strong>
+        </div>
+        <div class="paid-row">
+          <span>Amount Paid</span>
+          <strong>{{ selectedInvoice.amountPaid | currency:'NGN':'symbol':'1.2-2' }}</strong>
+        </div>
+        <div class="balance-row">
+          <span>Balance Due</span>
+          <strong>{{ selectedInvoice.balanceDue | currency:'NGN':'symbol':'1.2-2' }}</strong>
+        </div>
+      </div>
+
+      <div class="notes-section" *ngIf="selectedInvoice.notes">
+        <span class="detail-label">NOTES</span>
+        <p>{{ selectedInvoice.notes }}</p>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="secondary-button" (click)="closeDetails()">Close</button>
+    </div>
+  </div>
+</div>

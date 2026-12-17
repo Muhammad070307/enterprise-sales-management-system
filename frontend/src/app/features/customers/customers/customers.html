@@ -1,0 +1,161 @@
+﻿<section class="customers-page">
+      <div class="page-heading">
+        <div>
+          <h2>Customer Management</h2>
+          <p>Manage your business customers and their information.</p>
+        </div>
+
+        <button class="primary-btn" (click)="openCreateForm()">
+          + Add Customer
+        </button>
+      </div>
+
+      <div *ngIf="successMessage" class="alert success">
+        {{ successMessage }}
+      </div>
+
+      <div *ngIf="errorMessage" class="alert error">
+        {{ errorMessage }}
+      </div>
+
+      <section class="form-card" *ngIf="showForm">
+        <h3>{{ editingId ? 'Edit Customer' : 'Add New Customer' }}</h3>
+
+        <form (ngSubmit)="saveCustomer()">
+          <div class="form-grid">
+            <label>
+              Full Name *
+              <input name="fullName" [(ngModel)]="form.fullName"
+                     required maxlength="150" placeholder="Customer full name">
+            </label>
+
+            <label>
+              Company Name
+              <input name="companyName" [(ngModel)]="form.companyName"
+                     maxlength="150" placeholder="Company name">
+            </label>
+
+            <label>
+              Email Address
+              <input type="email" name="email" [(ngModel)]="form.email"
+                     maxlength="150" placeholder="email@example.com">
+            </label>
+
+            <label>
+              Phone Number
+              <input name="phone" [(ngModel)]="form.phone"
+                     maxlength="30" placeholder="Phone number">
+            </label>
+
+            <label class="full-width">
+              Address
+              <input name="address" [(ngModel)]="form.address"
+                     maxlength="500" placeholder="Customer address">
+            </label>
+
+            <label class="full-width">
+              Notes
+              <textarea name="notes" [(ngModel)]="form.notes"
+                        maxlength="1000" rows="3"
+                        placeholder="Additional information"></textarea>
+            </label>
+
+            <label class="status-field">
+              <input type="checkbox" name="active" [(ngModel)]="form.active">
+              Active Customer
+            </label>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="secondary-btn" (click)="cancelForm()">
+              Cancel
+            </button>
+            <button type="submit" class="primary-btn" [disabled]="saving">
+              {{ saving ? 'Saving...' : (editingId ? 'Update Customer' : 'Save Customer') }}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="details-card" *ngIf="selectedCustomer as customer">
+        <div class="details-heading">
+          <h3>Customer Details</h3>
+          <button class="secondary-btn"
+                  (click)="selectedCustomer = null">Close</button>
+        </div>
+
+        <div class="details-grid">
+          <p><strong>Full Name:</strong> {{ customer.fullName }}</p>
+          <p><strong>Company:</strong> {{ customer.companyName || 'â€”' }}</p>
+          <p><strong>Email:</strong> {{ customer.email || 'â€”' }}</p>
+          <p><strong>Phone:</strong> {{ customer.phone || 'â€”' }}</p>
+          <p><strong>Address:</strong> {{ customer.address || 'â€”' }}</p>
+          <p><strong>Status:</strong> {{ customer.active ? 'Active' : 'Inactive' }}</p>
+          <p class="full-width"><strong>Notes:</strong> {{ customer.notes || 'â€”' }}</p>
+        </div>
+      </section>
+
+      <section class="table-card">
+        <div class="table-heading">
+          <div>
+            <h3>All Customers</h3>
+            <p>{{ customers.length }} registered customers</p>
+          </div>
+
+          <div class="search-box">
+            <input type="search" [(ngModel)]="searchTerm"
+                   (keyup.enter)="searchCustomers()"
+                   placeholder="Search customers...">
+            <button class="secondary-btn" (click)="searchCustomers()">
+              Search
+            </button>
+          </div>
+        </div>
+
+        <div *ngIf="loading" class="empty-state">Loading customers...</div>
+
+        <div class="table-wrapper" *ngIf="!loading">
+          <table>
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th>Company</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let customer of customers">
+                <td><strong>{{ customer.fullName }}</strong></td>
+                <td>{{ customer.companyName || 'â€”' }}</td>
+                <td>{{ customer.email || 'â€”' }}</td>
+                <td>{{ customer.phone || 'â€”' }}</td>
+                <td>
+                  <span class="status"
+                        [class.active]="customer.active"
+                        [class.inactive]="!customer.active">
+                    {{ customer.active ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td>
+                  <div class="actions">
+                    <button class="action-btn" (click)="viewCustomer(customer)">View</button>
+                    <button class="action-btn" (click)="editCustomer(customer)">Edit</button>
+                    <button class="action-btn danger"
+                            (click)="deleteCustomer(customer)">Delete</button>
+                  </div>
+                </td>
+              </tr>
+
+              <tr *ngIf="customers.length === 0">
+                <td colspan="6" class="empty-state">No customers found.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
